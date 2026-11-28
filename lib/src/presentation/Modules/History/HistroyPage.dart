@@ -109,24 +109,46 @@ class _HistoryPageState extends State<HistoryPage> {
             ],
           ),
         ),
-        if (chartValues.length >= 2)
+        if (chartValues.length >= 2) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 35),
             child: BmiChart(values: chartValues),
           ),
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: Visibility(
-              visible: isLoaded,
-              replacement: Center(
-                child: (prevBMI.isEmpty
-                    ? const Text("There are no saved History!")
-                    : const CircularProgressIndicator()),
-              ),
-              child: SizedBox(
-                  height: MediaQuery.of(context).size.height - 300.0,
-                  child: listData()),
-            )),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(35, 6, 35, 0),
+            child: Text(
+              'Saved results in the order you saved them, oldest on the left. '
+              'Points are evenly spaced, not scaled by date.',
+              key: const Key('bmi_chart_caption'),
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.color
+                      ?.withOpacity(0.85)),
+            ),
+          ),
+        ],
+        if (!isLoaded)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (prevBMI.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text("There are no saved History!")),
+          )
+        else
+          // Newest first, directly under the chart. One scroll view holds
+          // everything, so every entry is reachable and nothing is clipped.
+          for (var i = prevBMI.length - 1; i >= 0; i--)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 25),
+              child: getDataList(i),
+            ),
+        const SizedBox(height: 24),
       ],
     );
     if (!bannerVisible) return content;
