@@ -141,6 +141,36 @@ void main() {
     await shot(tester, 'D_history_chart_dark');
   });
 
+  for (final dark in [false, true]) {
+    for (final n in [2, 4]) {
+      final t = dark ? 'dark' : 'light';
+      testWidgets('J history layout, $n entries ($t)', (tester) async {
+        final list = n == 2 ? seeded.sublist(0, 2) : seeded;
+        await start(tester, history: list, dark: dark);
+        await tester.tap(find.byIcon(Icons.history_toggle_off_sharp));
+        await tester.pump(const Duration(seconds: 2));
+        final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final chart = tester.getRect(find.byKey(const Key('bmi_chart')));
+        final cards = find.byType(Card);
+        final first = tester.getRect(cards.first);
+        say('STEP:J_${n}_$t view=${view.height} chart_bottom=${chart.bottom} '
+            'first_top=${first.top} first_bottom=${first.bottom} cards=${cards.evaluate().length}');
+        expect(find.byKey(const Key('bmi_chart_caption')), findsOneWidget);
+        // First card sits right under the chart caption and is fully on screen
+        // above the bottom navigation, without scrolling.
+        expect(first.top - chart.bottom, lessThan(80));
+        expect(first.bottom, lessThan(view.height - 60));
+        await shot(tester, 'J_${n}_$t');
+        // Every entry is reachable by scrolling the single list.
+        for (var i = 0; i < 6; i++) {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.text('21.5'), findsOneWidget);
+      });
+    }
+  }
+
   Future<void> category(WidgetTester tester, String h, String w, String a,
       String details, {bool dark = false}) async {
     await start(tester, dark: dark);
