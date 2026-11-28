@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../../../config/utils/styles/app_colors.dart';
+import '../../../../domain/bmi_category.dart';
+import '../../../../domain/bmi_entry.dart';
 import '../../../Ads/ad_helper.dart';
 import '../../../Shared/Components.dart';
 
@@ -18,13 +20,19 @@ class BMICalculator extends StatefulWidget {
 
 class _BMICalculatorState extends State<BMICalculator> {
   int indexMaleFemale = 0;
+  bool imperial = false;
+  // Canonical metric values behind the text fields, so switching units back and
+  // forth does not drift through rounding. Only used while the field text is
+  // still the one we wrote.
+  double? _canonHeightCm, _canonWeightKg;
+  String _shownHeight = '', _shownWeight = '';
   TextEditingController height = TextEditingController();
   TextEditingController weight = TextEditingController();
   TextEditingController age = TextEditingController();
   late double heightData, weightData, ageData, result;
+  double rawBmi = 0;
 
   bool isVisible = false;
-  late String statusText, url1Name, url1, url2Name, url2, url3Name, url3;
   BannerAd? _bannerAd;
 
   @override
@@ -66,7 +74,13 @@ class _BMICalculatorState extends State<BMICalculator> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text('BMI Calculator',
-                style: TextStyle(color: AppColors.primaryColor)),
+                style: TextStyle(
+                    color: (Theme.of(context).textTheme.bodyMedium?.color ??
+                                    Colors.black)
+                                .computeLuminance() >
+                            0.5
+                        ? const Color(0xFF8AB4FF)
+                        : AppColors.primaryColor)),
             ThemeHeader(),
           ],
         ),
@@ -84,18 +98,27 @@ class _BMICalculatorState extends State<BMICalculator> {
               radioButton("Female", Colors.pink, 1),
             ],
           ),
-          getCube(5, context),
+          getCube(3, context),
+          SegmentedButton<bool>(
+            key: const Key('unit_toggle'),
+            segments: const [
+              ButtonSegment(value: false, label: Text('Metric (cm, kg)')),
+              ButtonSegment(value: true, label: Text('Imperial (in, lb)')),
+            ],
+            selected: {imperial},
+            onSelectionChanged: (v) => setState(() => switchUnits(v.first)),
+          ),
+          getCube(3, context),
           const Text(
             "Height:",
           ),
           getCube(2, context),
           TextField(
-            keyboardType: TextInputType.number,
-
-            // textAlign: TextAlign.center,
+            key: const Key('height_field'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             controller: height,
             decoration: InputDecoration(
-              hintText: "Height (CM)",
+              hintText: imperial ? "Height (IN)" : "Height (CM)",
               filled: true,
               prefixIcon: const Icon(Icons.height),
               border: OutlineInputBorder(
@@ -109,13 +132,13 @@ class _BMICalculatorState extends State<BMICalculator> {
           ),
           getCube(2, context),
           TextField(
-            keyboardType: TextInputType.number,
-            // textAlign: TextAlign.center,
+            key: const Key('weight_field'),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             controller: weight,
 
             decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.monitor_weight_outlined),
-                hintText: "Weight (KG)",
+                hintText: imperial ? "Weight (LB)" : "Weight (KG)",
                 filled: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8.0),
@@ -128,8 +151,8 @@ class _BMICalculatorState extends State<BMICalculator> {
           ),
           getCube(2, context),
           TextField(
+            key: const Key('age_field'),
             keyboardType: TextInputType.number,
-            // textAlign: TextAlign.center,
             controller: age,
             decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.calendar_month),
@@ -146,7 +169,13 @@ class _BMICalculatorState extends State<BMICalculator> {
             height: 60.0,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryColor,
+                foregroundColor:
+                    (Theme.of(context).textTheme.bodyMedium?.color ??
+                                    Colors.black)
+                                .computeLuminance() >
+                            0.5
+                        ? const Color(0xFF8AB4FF)
+                        : AppColors.primaryColor,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20.0)),
               ),
@@ -165,7 +194,40 @@ class _BMICalculatorState extends State<BMICalculator> {
     );
   }
 
+  String _fmt(double v) {
+    final t = v.toStringAsFixed(1);
+    return t.endsWith('.0') ? t.substring(0, t.length - 2) : t;
+  }
+
+  /// Switch units and convert what is typed instead of clearing it.
+  void switchUnits(bool toImperial) {
+    if (toImperial == imperial) return;
+    double? cm, kg;
+    if (height.text.isNotEmpty && height.text == _shownHeight) {
+      cm = _canonHeightCm;
+    } else {
+      final h = double.tryParse(height.text.trim().replaceAll(',', '.'));
+      if (h != null && h > 0) cm = imperial ? h * cmPerInch : h;
+    }
+    if (weight.text.isNotEmpty && weight.text == _shownWeight) {
+      kg = _canonWeightKg;
+    } else {
+      final w = double.tryParse(weight.text.trim().replaceAll(',', '.'));
+      if (w != null && w > 0) kg = imperial ? w * kgPerPound : w;
+    }
+    imperial = toImperial;
+    _canonHeightCm = cm;
+    _canonWeightKg = kg;
+    _shownHeight =
+        cm == null ? height.text : _fmt(imperial ? cm / cmPerInch : cm);
+    _shownWeight =
+        kg == null ? weight.text : _fmt(imperial ? kg / kgPerPound : kg);
+    height.text = _shownHeight;
+    weight.text = _shownWeight;
+  }
+
   validation() {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (height.text.isEmpty) {
       showToast("Height is required*", context);
       return;
@@ -179,25 +241,39 @@ class _BMICalculatorState extends State<BMICalculator> {
       return;
     }
 
-    heightData = double.parse(height.text);
-    weightData = double.parse(weight.text);
-    ageData = double.parse(age.text);
-    // var ageData = int.parse(age.text);
-    showToast(BMI(heightData, weightData).toString(), context);
+    final h = double.tryParse(height.text.trim().replaceAll(',', '.'));
+    final w = double.tryParse(weight.text.trim().replaceAll(',', '.'));
+    final a = double.tryParse(age.text.trim());
+    if (h == null || h <= 0) {
+      showToast("Enter a valid height", context);
+      return;
+    }
+    if (w == null || w <= 0) {
+      showToast("Enter a valid weight", context);
+      return;
+    }
+    if (a == null || a <= 0) {
+      showToast("Enter a valid age", context);
+      return;
+    }
+    heightData = imperial ? h * cmPerInch : h;
+    weightData = imperial ? w * kgPerPound : w;
+    ageData = a;
+    rawBmi = bmiRaw(heightData, weightData);
+    final bmiNow = bmiDisplay(rawBmi);
+    showToast(bmiNow.toString(), context);
     setState(() {
-      result = BMI(heightData, weightData);
-      ResultIndex(result);
+      result = bmiNow;
       isVisible = true;
     });
     LocalDataCubit.get(context)
-        .saveDataToList(AppConstants.previousBmiList, result.toString());
+        .saveDataToList(AppConstants.previousBmiList,
+            BmiEntry.encode(result, DateTime.now()));
     return;
   }
 
   double BMI(double height, double weight) {
-    double bmi = (weight / height / height) * 10000;
-    double BMIValue = double.parse(bmi.toStringAsFixed(2));
-    return BMIValue;
+    return bmiFromMetric(height, weight);
   }
 
   void MaleFemaleIndex(int index) {
@@ -206,184 +282,89 @@ class _BMICalculatorState extends State<BMICalculator> {
     });
   }
 
-  String ResultIndex(double result) {
-    if (result <= 18.5) {
-      setState(() {
-        url1 =
-            "https://www.muscleandfitness.com/nutrition/gain-mass/10-best-foods-help-skinny-guys-gain-muscle/";
-        url1Name = "What foods should you eat?";
-        url2 =
-            "https://www.trifectanutrition.com/blog/how-to-gain-weight-fast-secrets-for-skinny-guys";
-        url2Name = "Get more advices here";
-        url3 =
-            "https://www.nerdfitness.com/blog/a-skinny-guys-guide-to-building-muscle-and-bulking-up/";
-        url3Name = "Bulking Options";
-        statusText =
-            "You need to gain some weight a perfect BMI for you should be between 18.5 to 24.9.  \n Re-balance meals to contain more meat (or soy for vegans/vegetarians), Eat more healthy calories, and Optimise your strength training.";
-      });
-      return 'assets/BMI/skinny.png';
-    } else if (result >= 18.5 && result <= 22.9) {
-      setState(() {
-        url1 = "https://www.wikihow.com/Be-Healthy";
-        url1Name = "Staying healthy";
-        url2 =
-            "https://www.nerdfitness.com/blog/how-to-build-your-own-workout-routine/";
-        url2Name = "Workout Routine: Plans, Schedules, and Exercises";
-        url3 =
-            "https://health.ucdavis.edu/blog/good-food/top-15-healthy-foods-you-should-be-eating/2019/04";
-        url3Name = "Healthy food to keep eating";
-
-        statusText =
-            "You body is Good! Keep eating a variety of nutrient rich foods. Your body actually needs more than 40 different nutrients for good health, and there is not one single source for them.";
-      });
-
-      return 'assets/BMI/normal.png';
-    } else if (result >= 22.9 && result <= 24.9) {
-      setState(() {
-        url1 =
-            "https://www.hsph.harvard.edu/obesity-prevention-source/obesity-consequences/health-effects/";
-        url1Name = "Health Risks";
-        url2 =
-            "https://www.bighealthandfitness.co.uk/easy-workouts-for-overweight-beginners/";
-        url2Name = "Effective and Easy Workouts";
-        url3 =
-            "https://my.clevelandclinic.org/health/diseases/11209-weight-control-and-obesity";
-        url3Name = "Obesity Causes and Prevention";
-
-        statusText =
-            "You need to lose some weight a perfect BMI for you should be between 18.5 to 24.9. \n Start choosing healthier foods (whole grains, fruits and vegetables, healthy fats and protein sources) and beverages.";
-      });
-
-      return 'assets/BMI/risk.png';
-    } else if (result >= 24.9 && result <= 29.9) {
-      setState(() {
-        url1 =
-            "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight";
-        url1Name = "Obesity and overweight";
-        url2 =
-            "https://www.healthline.com/health/fitness-exercise/exercise-for-obese-people#How-Much-Exercise-Do-You-Need?";
-        url2Name = "Exercises You Need";
-        url3 =
-            "https://www.hsph.harvard.edu/obesity-prevention-source/diet-lifestyle-to-prevent-obesity/";
-        url3Name = "Healthy Weight Checklist";
-
-        statusText =
-            "You need to lose weight; a perfect BMI for you should be between 18.5 to 24.9.  \n Achieving and maintaining a healthy weight includes healthy eating, physical activity, optimal sleep, and stress reduction.";
-      });
-
-      return 'assets/BMI/overweight.png';
-    }
-    url1 =
-        "https://www.heart.org/en/healthy-living/healthy-eating/losing-weight/extreme-obesity-and-what-you-can-do";
-    url1Name = "What You Can Do";
-    url2 = "https://www.healthline.com/health/weight-loss/obesity";
-    url2Name = "Causes of Obesity";
-    url3 =
-        "https://www.webmd.com/diet/obesity/ss/slideshow-obesity-weight-loss-tips";
-    url3Name = "Tips to Lose that Weight";
-
-    statusText =
-        "You need to lose a lot of weight; a perfect BMI for you should be between 18.5 to 24.9.  \n The most important strategies for preventing obesity are healthy eating behaviors, regular physical activity, and reduced sedentary activity (such as watching television and videotapes, and playing computer games).";
-    return 'assets/BMI/fat.png';
-  }
-
   Widget BMIDetails(bool isVisibleBMIDetials) {
+    if (!isVisibleBMIDetials) return const SizedBox.shrink();
+    final txt = Theme.of(context).textTheme.bodyMedium?.color ??
+        Theme.of(context).colorScheme.onSurface;
+    final adult = showAdultCategory(ageData);
+    final cat = bmiCategory(rawBmi);
     return Column(
       children: [
-        if (isVisibleBMIDetials == true) ...[
+        Text(
+          textAlign: TextAlign.center,
+          "Details: $result BMI",
+          style: TextStyle(fontSize: 18, color: txt),
+        ),
+        const SizedBox(height: 16),
+        if (adult) ...[
           Text(
+            bmiCategoryLabel(cat),
+            key: const Key('bmi_category'),
             textAlign: TextAlign.center,
-            "Details: $result BMI",
-            style: const TextStyle(fontSize: 18, color: Color(0xff3a3b3a)),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: txt),
           ),
-          const SizedBox(
-            height: 25.0,
-            width: 25.0,
+          const SizedBox(height: 12),
+          // The artwork has a baked-in label band (older, non-WHO ranges);
+          // show only the figure. The intervals are stated in the text below.
+          ClipRect(
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 0.8,
+              child: Image.asset(bmiCategoryImage(cat),
+                  key: const Key('bmi_figure'), scale: 2, semanticLabel: bmiCategoryLabel(cat)),
+            ),
           ),
-          const SizedBox(
-            height: 25.0,
-            width: 25.0,
-          ),
+          const SizedBox(height: 12),
           Text(
+            bmiScaleText,
+            key: Key('bmi_scale'),
             textAlign: TextAlign.center,
-            statusText,
-            style: const TextStyle(fontSize: 13, color: Colors.grey),
+            style: TextStyle(fontSize: 14, color: txt),
           ),
-          const SizedBox(
-            height: 25.0,
-            width: 25.0,
+          if (showTeenOverlapNote(ageData)) ...[
+            const SizedBox(height: 12),
+            Text(
+              bmiTeen1819Text,
+              key: Key('bmi_teen'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: txt),
+            ),
+          ],
+        ] else
+          Text(
+            bmiUnder18Text,
+            key: Key('bmi_under18'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15, color: txt),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    Image.asset(ResultIndex(result), scale: 2),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.0)),
-                      ),
-                      onPressed: () {
-                        showToast("Click the back Button to go back", context);
-                        openUrl(url1);
-                      },
-                      child: Text(
-                        textAlign: TextAlign.center,
-                        url1Name,
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 10,
-                      height: 10,
-                    ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.0)),
-                      ),
-                      onPressed: () {
-                        showToast("Click the back Button to go back", context);
-                        openUrl(url2);
-                      },
-                      child: Text(
-                        textAlign: TextAlign.center,
-                        url2Name,
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 10,
-                      height: 10,
-                    ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.0)),
-                      ),
-                      onPressed: () {
-                        showToast("Click the back Button to go back", context);
-                        openUrl(url3);
-                      },
-                      child: Text(
-                        textAlign: TextAlign.center,
-                        url3Name,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // ),
-            ],
+        const SizedBox(height: 12),
+        Text(
+          bmiLimitsText,
+          key: Key('bmi_limits'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, color: txt),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: txt.computeLuminance() > 0.5
+                ? const Color(0xFF8AB4FF)
+                : null,
+            side: txt.computeLuminance() > 0.5
+                ? const BorderSide(color: Color(0xFF8AB4FF))
+                : null,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20.0)),
           ),
-          getCube(1, context),
-          if (_bannerAd != null) adWidget(),
-        ]
+          onPressed: () {
+            showToast("Click the back Button to go back", context);
+            openUrl(whoBmiUrl);
+          },
+          child: const Text('WHO: Obesity and overweight'),
+        ),
+        getCube(1, context),
+        if (_bannerAd != null) adWidget(),
+        const SizedBox(height: 40),
       ],
     );
   }

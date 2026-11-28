@@ -6,7 +6,9 @@ import '../../../config/utils/managers/app_constants.dart';
 import '../../../config/utils/styles/app_colors.dart';
 import '../../../data/local/localData_cubit/local_data_cubit.dart';
 import '../../Ads/ad_helper.dart';
+import '../../../domain/bmi_entry.dart';
 import '../../Shared/Components.dart';
+import 'BmiChart.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -71,6 +73,13 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     final bannerVisible = _bannerAd != null && prevBMI.isNotEmpty;
+    final chartValues = prevBMI
+        .map((e) => BmiEntry.parse(e).value)
+        .whereType<double>()
+        .toList();
+    if (chartValues.length > 30) {
+      chartValues.removeRange(0, chartValues.length - 30);
+    }
     final content = ListView(
       physics: const BouncingScrollPhysics(),
       children: [
@@ -100,19 +109,46 @@ class _HistoryPageState extends State<HistoryPage> {
             ],
           ),
         ),
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: Visibility(
-              visible: isLoaded,
-              replacement: Center(
-                child: (prevBMI.isEmpty
-                    ? const Text("There are no saved History!")
-                    : const CircularProgressIndicator()),
-              ),
-              child: SizedBox(
-                  height: MediaQuery.of(context).size.height - 300.0,
-                  child: listData()),
-            )),
+        if (chartValues.length >= 2) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 35),
+            child: BmiChart(values: chartValues),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(35, 6, 35, 0),
+            child: Text(
+              'Saved results in the order you saved them, oldest on the left. '
+              'Points are evenly spaced, not scaled by date.',
+              key: const Key('bmi_chart_caption'),
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.color
+                      ?.withOpacity(0.85)),
+            ),
+          ),
+        ],
+        if (!isLoaded)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (prevBMI.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text("There are no saved History!")),
+          )
+        else
+          // Newest first, directly under the chart. One scroll view holds
+          // everything, so every entry is reachable and nothing is clipped.
+          for (var i = prevBMI.length - 1; i >= 0; i--)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 25),
+              child: getDataList(i),
+            ),
+        const SizedBox(height: 24),
       ],
     );
     if (!bannerVisible) return content;
@@ -175,7 +211,7 @@ class _HistoryPageState extends State<HistoryPage> {
           direction: DismissDirection.endToStart,
           key: Key(prevBMI[index]),
           child: BMIInfoTile(
-            label: prevBMI[index],
+            entry: BmiEntry.parse(prevBMI[index]),
           ),
         ),
       );
@@ -199,10 +235,10 @@ class _HistoryPageState extends State<HistoryPage> {
 class BMIInfoTile extends StatelessWidget {
   const BMIInfoTile({
     Key? key,
-    required this.label,
+    required this.entry,
   }) : super(key: key);
 
-  final String label;
+  final BmiEntry entry;
 
   @override
   Widget build(BuildContext context) {
@@ -213,13 +249,14 @@ class BMIInfoTile extends StatelessWidget {
       ),
       child: ListTile(
         onTap: () async {
-          showToast("BMI was Copied! $label", context);
-          await Clipboard.setData(ClipboardData(text: label));
+          showToast("BMI was Copied! ${entry.valueText}", context);
+          await Clipboard.setData(ClipboardData(text: entry.valueText));
         },
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        subtitle: entry.dateLabel == null ? null : Text(entry.dateLabel!),
         title: Text(
-          label,
+          entry.valueText,
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
