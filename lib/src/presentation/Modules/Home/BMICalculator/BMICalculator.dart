@@ -74,7 +74,13 @@ class _BMICalculatorState extends State<BMICalculator> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text('BMI Calculator',
-                style: TextStyle(color: AppColors.primaryColor)),
+                style: TextStyle(
+                    color: (Theme.of(context).textTheme.bodyMedium?.color ??
+                                    Colors.black)
+                                .computeLuminance() >
+                            0.5
+                        ? const Color(0xFF8AB4FF)
+                        : AppColors.primaryColor)),
             ThemeHeader(),
           ],
         ),
@@ -163,7 +169,13 @@ class _BMICalculatorState extends State<BMICalculator> {
             height: 60.0,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryColor,
+                foregroundColor:
+                    (Theme.of(context).textTheme.bodyMedium?.color ??
+                                    Colors.black)
+                                .computeLuminance() >
+                            0.5
+                        ? const Color(0xFF8AB4FF)
+                        : AppColors.primaryColor,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20.0)),
               ),
@@ -299,7 +311,7 @@ class _BMICalculatorState extends State<BMICalculator> {
               alignment: Alignment.topCenter,
               heightFactor: 0.8,
               child: Image.asset(bmiCategoryImage(cat),
-                  key: const Key('bmi_figure'), scale: 2),
+                  key: const Key('bmi_figure'), scale: 2, semanticLabel: bmiCategoryLabel(cat)),
             ),
           ),
           const SizedBox(height: 12),
@@ -335,6 +347,12 @@ class _BMICalculatorState extends State<BMICalculator> {
         const SizedBox(height: 12),
         OutlinedButton(
           style: OutlinedButton.styleFrom(
+            foregroundColor: txt.computeLuminance() > 0.5
+                ? const Color(0xFF8AB4FF)
+                : null,
+            side: txt.computeLuminance() > 0.5
+                ? const BorderSide(color: Color(0xFF8AB4FF))
+                : null,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.0)),
           ),
