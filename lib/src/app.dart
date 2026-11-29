@@ -10,14 +10,19 @@ import 'presentation/Cubits/theme_bloc/theme_bloc.dart';
 import 'presentation/Modules/Theme/theme_reveal.dart';
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool startDark;
+  const MyApp({super.key, this.startDark = false});
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (context) => LocalDataCubit()),
-        BlocProvider(create: (context) => ThemeBloc()),
+        BlocProvider(create: (context) {
+          final bloc = ThemeBloc();
+          if (startDark) bloc.add(ThemeEventChange(ThemeEventType.toggleDark));
+          return bloc;
+        }),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {
