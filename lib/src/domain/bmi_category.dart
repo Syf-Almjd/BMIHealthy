@@ -1,7 +1,9 @@
-/// Adult BMI categories as defined by WHO:
-/// below 18.5 underweight, 18.5 to 24.9 normal range, 25 to 29.9 overweight,
+/// Adult BMI categories:
+/// below 18.5 underweight, 18.5 to 24.9 healthy weight, 25 to 29.9 overweight,
 /// 30 or above obesity. Intervals are exact (no gaps at 24.9 or 29.9).
-/// Source: https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight
+/// Sources: CDC adult BMI categories (https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html)
+/// for all four bands; WHO fact sheet (https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight)
+/// for overweight at 25 or more and obesity at 30 or more.
 enum BmiCategory { underweight, normal, overweight, obesity }
 
 BmiCategory bmiCategory(double bmi) {
@@ -16,7 +18,7 @@ String bmiCategoryLabel(BmiCategory c) {
     case BmiCategory.underweight:
       return 'Underweight';
     case BmiCategory.normal:
-      return 'Normal range';
+      return 'Healthy weight';
     case BmiCategory.overweight:
       return 'Overweight';
     case BmiCategory.obesity:
@@ -38,17 +40,17 @@ String bmiCategoryImage(BmiCategory c) {
 }
 
 const String bmiScaleText =
-    'Adult BMI categories (WHO): below 18.5 is underweight, 18.5 to below 25 is '
-    'the normal range, 25 to below 30 is overweight, and 30 or above is obesity.';
+    'Adult BMI categories (CDC): below 18.5 is underweight, 18.5 to below 25 is '
+    'a healthy weight, 25 to below 30 is overweight, and 30 or above is obesity.';
 
 const String bmiLimitsText =
-    'BMI is a general screening measure, not a diagnosis. It does not measure '
-    'body fat directly and may not mean the same thing for every population. '
-    'During pregnancy, CDC weight guidance is based on BMI from before pregnancy.';
+    'BMI is a screening measure, not a diagnosis. It should be considered with '
+    'other factors when assessing health. If you have questions about your BMI, '
+    'talk with your health care provider.';
 
 const String bmiTeen1819Text =
-    'WHO defines adults as 18 and over and also publishes BMI-for-age charts '
-    'for ages 5 to 19, which may apply at this age.';
+    'CDC applies these categories to adults 20 and older, so at 18 or 19 treat '
+    'the result as a guide only.';
 
 /// Adult categories are shown from age 18 (WHO adult definition).
 bool showAdultCategory(double age) => age >= 18;
@@ -72,8 +74,11 @@ double bmiDisplay(double raw) {
 }
 
 const String bmiUnder18Text =
-    'BMI categories for children and teens depend on age (and sex), so the '
-    'adult categories are not shown for under 18.';
+    'BMI categories for children and teens depend on age and sex, so adult '
+    'categories are not shown under 18.';
+
+const String cdcBmiUrl =
+    'https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html';
 
 const String whoBmiUrl =
     'https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight';
