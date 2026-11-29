@@ -45,6 +45,14 @@ android {
             versionNameSuffix = "-test"
             manifestPlaceholders["appLabel"] = "BMI v2 TEST"
         }
+        // Profile builds are optimised like release but signed with the debug key and
+        // installed next to the Play app. Used for private testing only, never uploaded.
+        maybeCreate("profile").apply {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "BMI v2 TEST"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     if (hasReleaseKey) {
