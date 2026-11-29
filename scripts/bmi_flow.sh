@@ -60,6 +60,7 @@ tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 
 tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "12"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; swp; sleep 2; snap 11_child_result
+back; back; sleep 1
 tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "19"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; swp; sleep 2; snap 11b_age19
