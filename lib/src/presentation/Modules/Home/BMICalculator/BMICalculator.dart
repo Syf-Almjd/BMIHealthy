@@ -23,10 +23,13 @@ class _BMICalculatorState extends State<BMICalculator> {
   BmiResult? _result;
   BannerAd? _ad;
   int _adWidth = 0;
+  final _scroll = ScrollController();
+  final _resultKey = GlobalKey();
 
   @override
   void dispose() {
     _ad?.dispose();
+    _scroll.dispose();
     _h.dispose();
     _w.dispose();
     _a.dispose();
@@ -103,6 +106,16 @@ class _BMICalculatorState extends State<BMICalculator> {
     });
     // History and its chart use adult bands, so only adult results (20+) are saved.
     if (c.result != null && c.result!.adult) BmiStore.add(c.result!.bmi);
+    // Bring the result (or the first error) into view so it is never hidden below the fold.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = c.result != null ? _resultKey.currentContext : null;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx,
+            alignment: 0.03, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      } else if (_scroll.hasClients) {
+        _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
   }
 
   @override
@@ -113,7 +126,10 @@ class _BMICalculatorState extends State<BMICalculator> {
     final r = _result;
     return SafeArea(
       bottom: false,
+      child: Column(children: [
+        Expanded(
       child: ListView(
+        controller: _scroll,
         padding: EdgeInsets.fromLTRB(
             16, 12, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
         children: [
@@ -161,18 +177,20 @@ class _BMICalculatorState extends State<BMICalculator> {
           ),
           if (r != null) ...[
             const SizedBox(height: 20),
-            _ResultCard(r),
-          ],
-          if (_ad != null) ...[
-            const SizedBox(height: 16),
-            Center(
-                child: SizedBox(
-                    width: _ad!.size.width.toDouble(),
-                    height: _ad!.size.height.toDouble(),
-                    child: AdWidget(ad: _ad!))),
+            KeyedSubtree(key: _resultKey, child: _ResultCard(r)),
           ],
         ],
       ),
+        ),
+        // The banner has its own reserved row above the bottom bar, so nothing scrolls under it.
+        if (_ad != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
+              child: SizedBox(
+                  width: _ad!.size.width.toDouble(),
+                  height: _ad!.size.height.toDouble(),
+                  child: AdWidget(ad: _ad!))),
+      ]),
     );
   }
 }
