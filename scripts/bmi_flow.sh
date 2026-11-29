@@ -68,9 +68,9 @@ tapby "History"; sleep 2; snap 12_history_after_relaunch
 adb shell wm size 360x760; sleep 4; tapby "Calculator"; sleep 2; snap 13_wide_calc
 tapby "Calculate"; sleep 2; snap 13b_wide_errors
 adb shell wm size 280x520; sleep 4; snap 14_small_errors
-tapedit 0; sleep 1; adb shell input text "170"
-tapedit 1; sleep 1; adb shell input text "70"
-tapedit 2; sleep 1; adb shell input text "30"; snap 14b_small_keyboard
+tapedit 0; sleep 1; adb shell input text "170"; adb shell input keyevent 4; sleep 1
+tapedit 1; sleep 1; adb shell input text "70"; adb shell input keyevent 4; sleep 1
+swp; sleep 1; tapedit 2; sleep 1; adb shell input text "30"; snap 14b_small_keyboard
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 14c_small_result
 adb shell wm size reset
