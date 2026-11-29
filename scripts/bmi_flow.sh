@@ -38,7 +38,6 @@ tapedit 1; sleep 1; adb shell input text "70"
 tapedit 2; sleep 1; adb shell input text "30"; snap 3_filled_keyboard
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 4_result_light
-swp; swp; sleep 2; snap 4b_result_scrolled
 back; back; sleep 1
 tapby "Imperial"; sleep 1; snap 5_imperial_cleared
 tapby "Metric"; sleep 1
@@ -53,17 +52,17 @@ tapby "Calculate"; sleep 2; snap 7_second_result
 tapby "History"; sleep 2; snap 8_history_light
 tapby "Switch to dark"; sleep 2; snap 9_history_dark
 tapby "Calculator"; sleep 2; snap 10_calc_dark
-swp; swp; sleep 2; snap 10b_calc_dark_result
+
 back; back
 tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "150"
 tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "40"
 tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "12"
 adb shell input keyevent 4; sleep 1
-tapby "Calculate"; sleep 2; swp; sleep 2; snap 11_child_result
+tapby "Calculate"; sleep 2; sleep 2; snap 11_child_result
 back; back; sleep 1
 tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "19"
 adb shell input keyevent 4; sleep 1
-tapby "Calculate"; sleep 2; swp; sleep 2; snap 11b_age19
+tapby "Calculate"; sleep 2; sleep 2; snap 11b_age19
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
 tapby "History"; sleep 2; snap 12_history_after_relaunch
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
