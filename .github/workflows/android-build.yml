@@ -2,6 +2,8 @@ name: Android build check
 # Runs only when started by hand or when the fix or redesign branch is pushed.
 on:
   workflow_dispatch:
+  push:
+    branches: [fix/play-target-api-36, redesign/bmi-v2]
 jobs:
   build:
     runs-on: ubuntu-latest
