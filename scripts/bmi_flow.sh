@@ -11,6 +11,16 @@ for n in re.findall(r'<node [^>]*>',x):
     if k in s and b:
         a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 " "$1" | { read X Y; if [ -n "$X" ]; then adb shell input tap $X $Y; echo "TAP '$1' at $X,$Y"; else echo "NOT FOUND '$1'"; fi; }; }
+tapedit(){ dump | python3 -c "
+import re,sys
+x=sys.stdin.read(); k=int(sys.argv[1]); c=0
+for n in re.findall(r'<node [^>]*>',x):
+    cl=re.search(r'class=\"([^\"]*)\"',n); b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',n)
+    if cl and 'EditText' in cl.group(1) and b:
+        if c==k:
+            a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+        c+=1
+" "$1" | { read X Y; if [ -n "$X" ]; then adb shell input tap $X $Y; echo "TAP field $1 at $X,$Y"; else echo "NOT FOUND field $1"; fi; }; }
 snap(){ sleep 3; adb shell input keyevent KEYCODE_WAKEUP; adb shell svc power stayon true; echo "CLOCK $(adb shell date +%T | tr -d '\r') FOCUS $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' | cut -c1-90)"; adb shell screencap -p /sdcard/s_$1.png; adb pull /sdcard/s_$1.png "shots/flow_$1.png" >/dev/null 2>&1; echo "MD5 $1 $(md5sum shots/flow_$1.png | cut -c1-8) WAKE $(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d '\r')"; echo "STEP $1 pid=$(adb shell pidof $P | tr -d '\r')"; dump | grep -o '\(text\|content-desc\)="[^"]\+"' | tr '\n' ' ' | cut -c1-500; echo; }
 adb logcat -c
 adb logcat -c
@@ -23,20 +33,20 @@ echo "SIZE $SZ"
 swp(){ adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 150; }
 back(){ adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; }
 tapby "Calculate"; sleep 1; snap 2_empty_errors
-tapby "Height"; sleep 1; adb shell input text "170"
-tapby "Weight"; sleep 1; adb shell input text "70"
-tapby "Age"; sleep 1; adb shell input text "30"; snap 3_filled_keyboard
+tapedit 0; sleep 1; adb shell input text "170"
+tapedit 1; sleep 1; adb shell input text "70"
+tapedit 2; sleep 1; adb shell input text "30"; snap 3_filled_keyboard
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 4_result_light
 swp; swp; sleep 2; snap 4b_result_scrolled
 back; back; sleep 1
 tapby "Imperial"; sleep 1; snap 5_imperial_cleared
 tapby "Metric"; sleep 1
-tapby "Height"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "1.5.2"
+tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "1.5.2"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 6_bad_height
-tapby "Height"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "180"
-tapby "Weight"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "95"
+tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "180"
+tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "95"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 7_second_result
 tapby "History"; sleep 2; snap 8_history_light
@@ -44,9 +54,9 @@ tapby "Switch to dark"; sleep 2; snap 9_history_dark
 tapby "Calculate"; sleep 2; snap 10_calc_dark
 swp; swp; sleep 2; snap 10b_calc_dark_result
 back; back
-tapby "Height"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "150"
-tapby "Weight"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "40"
-tapby "Age"; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "12"
+tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "150"
+tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "40"
+tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "12"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; swp; sleep 2; snap 11_child_result
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
