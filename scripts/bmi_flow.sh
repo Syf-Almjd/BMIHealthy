@@ -1,5 +1,5 @@
 #!/bin/bash
-P=com.mjd.bmihealthy; mkdir -p shots
+P=com.mjd.bmihealthy.bmihealthy; mkdir -p shots
 dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 # tapby <substring> : taps the first node whose text or content-desc contains the substring
 tapby(){ dump | python3 -c "
