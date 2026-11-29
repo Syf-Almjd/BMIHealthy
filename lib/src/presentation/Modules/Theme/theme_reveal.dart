@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -140,6 +141,8 @@ class ThemeToggle extends StatelessWidget {
             final box = context.findRenderObject() as RenderBox;
             final c = box.localToGlobal(box.size.center(Offset.zero));
             ThemeReveal.run(context, c, () {
+              SharedPreferences.getInstance()
+                  .then((sp) => sp.setBool('dark_mode', !dark));
               context.read<ThemeBloc>().add(ThemeEventChange(
                   dark ? ThemeEventType.toggleLight : ThemeEventType.toggleDark));
             });
