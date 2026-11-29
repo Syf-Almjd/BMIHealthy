@@ -1,269 +1,115 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import '../../../config/utils/managers/app_constants.dart';
-import '../../../config/utils/styles/app_colors.dart';
-import '../../../data/local/localData_cubit/local_data_cubit.dart';
-import '../../Ads/ad_helper.dart';
+import '../../../config/themes/pal.dart';
+import '../../../data/local/bmi_store.dart';
 import '../../../domain/bmi_entry.dart';
-import '../../Shared/Components.dart';
+import '../../Shared/ui.dart';
 import 'BmiChart.dart';
 
-class HistoryPage extends StatefulWidget {
+class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});
 
   @override
-  State<HistoryPage> createState() => _HistoryPageState();
-}
-
-class _HistoryPageState extends State<HistoryPage> {
-  List<String> prevBMI = [];
-  bool isLoaded = false;
-
-  BannerAd? _bannerAd;
-
-  @override
-  void initState() {
-    super.initState();
-    getLocalData();
-  }
-
-  @override
-  void dispose() {
-    _bannerAd?.dispose();
-    super.dispose();
-  }
-
-  getAd() {
-    BannerAd(
-      adUnitId: AdHelper.bannerAdUnitId,
-      request: const AdRequest(),
-      size: AdSize.banner,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _bannerAd = ad as BannerAd;
-          });
-        },
-        onAdFailedToLoad: (ad, err) {
-          debugPrint('AD_LOAD_FAILED code=${err.code} msg=${err.message}');
-          ad.dispose();
-        },
-      ),
-    ).load();
-  }
-
-  getLocalData() async {
-    var items = await LocalDataCubit.get(context)
-        .getSharedDataList(AppConstants.previousBmiList);
-    if (!mounted) return;
-    setState(() {
-      prevBMI = items;
-      isLoaded = true;
-    });
-    // Only request a banner when the screen has real content to show.
-    if (items.isNotEmpty && _bannerAd == null) getAd();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bannerVisible = _bannerAd != null && prevBMI.isNotEmpty;
-    final chartValues = prevBMI
-        .map((e) => BmiEntry.parse(e).value)
-        .whereType<double>()
-        .toList();
-    if (chartValues.length > 30) {
-      chartValues.removeRange(0, chartValues.length - 30);
-    }
-    final content = ListView(
-      physics: const BouncingScrollPhysics(),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(40),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final p = Pal.of(context);
+    return SafeArea(
+      bottom: false,
+      child: ValueListenableBuilder<List<BmiEntry>>(
+        valueListenable: BmiStore.entries,
+        builder: (context, all, _) {
+          final recent = all.length > 30 ? all.sublist(all.length - 30) : all;
+          final shown = recent.reversed.toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
             children: [
-              getCube(1, context),
-              Text(
-                "History",
-                style: TextStyle(
-                    color: Theme.of(context).textTheme.titleLarge?.color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: getWidth(10, context)),
-                textAlign: TextAlign.left,
-              ),
-              Text(
-                "Swipe to remove..",
-                style: TextStyle(
-                    fontStyle: FontStyle.italic,
-                    color: Colors.grey,
-                    fontSize: getWidth(4, context)),
-                textAlign: TextAlign.left,
-              ),
+              const PageHeader(title: 'History', subtitle: 'Your saved results'),
+              const SizedBox(height: 20),
+              if (all.isEmpty)
+                Container(
+                  key: const Key('history_empty'),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                      color: p.card,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: p.line)),
+                  child: Text(
+                      'No results yet. Calculate your BMI and it is saved here.',
+                      style: TextStyle(fontSize: 16, color: p.muted, height: 1.4)),
+                )
+              else ...[
+                if (recent.length >= 2) ...[
+                  BmiChart(values: recent.map((e) => e.value!).toList()),
+                  const SizedBox(height: 16),
+                ],
+                for (final e in shown) _Row(entry: e),
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const Key('clear_all'),
+                  onPressed: () => _confirmClear(context),
+                  child: Text('Clear all',
+                      style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                ),
+              ],
             ],
-          ),
-        ),
-        if (chartValues.length >= 2) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 35),
-            child: BmiChart(values: chartValues),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(35, 6, 35, 0),
-            child: Text(
-              'Saved results in the order you saved them, oldest on the left. '
-              'Points are evenly spaced, not scaled by date.',
-              key: const Key('bmi_chart_caption'),
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.color
-                      ?.withOpacity(0.85)),
-            ),
-          ),
-        ],
-        if (!isLoaded)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (prevBMI.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: Text("There are no saved History!")),
-          )
-        else
-          // Newest first, directly under the chart. One scroll view holds
-          // everything, so every entry is reachable and nothing is clipped.
-          for (var i = prevBMI.length - 1; i >= 0; i--)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 25),
-              child: getDataList(i),
-            ),
-        const SizedBox(height: 24),
-      ],
-    );
-    if (!bannerVisible) return content;
-    // The banner sits below the scrolling history, above the bottom navigation,
-    // with its real height reserved so it is never cut off.
-    return Column(
-      children: [
-        Expanded(child: content),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: adWidget(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget listData() {
-    return ListView.builder(
-      padding: const EdgeInsets.all(25),
-      physics: const BouncingScrollPhysics(),
-      reverse: true,
-      itemCount: prevBMI.length,
-      itemBuilder: (context, index) => getDataList(index),
-    );
-  }
-
-  getDataList(index) {
-    if (index < prevBMI.length) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: Dismissible(
-          background: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: AppColors.redColor.withOpacity(0.8),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(30.0),
-              child: Text(
-                "Delete",
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontWeight: FontWeight.bold, color: AppColors.white),
-              ),
-            ),
-          ),
-          onDismissed: (direction) {
-            if (direction == DismissDirection.endToStart) {
-              showToast("Deleted Successfully", context);
-              LocalDataCubit.get(context).deleteSharedItem(
-                  AppConstants.previousBmiList, prevBMI[index]);
-              setState(() {
-                prevBMI.remove(prevBMI[index]);
-              });
-            }
-          },
-          direction: DismissDirection.endToStart,
-          key: Key(prevBMI[index]),
-          child: BMIInfoTile(
-            entry: BmiEntry.parse(prevBMI[index]),
-          ),
-        ),
-      );
-    } else {
-      return Container();
-    }
-  }
-
-  Widget adWidget() {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SizedBox(
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
+          );
+        },
       ),
     );
+  }
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: const Text('Clear all results?'),
+              content: const Text('This removes every saved result.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('Cancel')),
+                TextButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: const Text('Clear')),
+              ],
+            ));
+    if (ok == true) await BmiStore.clear();
   }
 }
 
-class BMIInfoTile extends StatelessWidget {
-  const BMIInfoTile({
-    Key? key,
-    required this.entry,
-  }) : super(key: key);
-
+class _Row extends StatelessWidget {
   final BmiEntry entry;
+  const _Row({required this.entry});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2, // Add a slight elevation for a card-like appearance
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8.0), // Apply rounded corners
-      ),
-      child: ListTile(
-        onTap: () async {
-          showToast("BMI was Copied! ${entry.valueText}", context);
-          await Clipboard.setData(ClipboardData(text: entry.valueText));
-        },
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        subtitle: entry.dateLabel == null ? null : Text(entry.dateLabel!),
-        title: Text(
-          entry.valueText,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
+    final p = Pal.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+      decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.line)),
+      child: Row(children: [
+        Text(entry.value!.toStringAsFixed(1),
+            style: TextStyle(
+                fontSize: 24, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(entry.dateLabel ?? 'Earlier result',
+              style: TextStyle(fontSize: 14, color: p.muted)),
+        ),
+        Semantics(
+          button: true,
+          label: 'Delete result',
+          child: IconButton(
+            icon: Icon(Icons.delete_outline_rounded, color: p.muted),
+            iconSize: 24,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => BmiStore.remove(entry),
           ),
         ),
-        trailing: const Icon(Icons.spoke_outlined),
-      ),
+      ]),
     );
   }
 }
