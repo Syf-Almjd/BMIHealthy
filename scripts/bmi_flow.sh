@@ -51,7 +51,7 @@ adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 7_second_result
 tapby "History"; sleep 2; snap 8_history_light
 tapby "Switch to dark"; sleep 2; snap 9_history_dark
-tapby "Calculate"; sleep 2; snap 10_calc_dark
+tapby "Calculator"; sleep 2; snap 10_calc_dark
 swp; swp; sleep 2; snap 10b_calc_dark_result
 back; back
 tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "150"
@@ -63,4 +63,5 @@ adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LA
 tapby "History"; sleep 2; snap 12_history_after_relaunch
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
+grep -A14 'FATAL EXCEPTION' shots/flow_logcat.txt | head -40 | cut -c1-200 | sed "s/^/FATALLOG: /"
 for f in $(ls shots/flow_[0-9]*.png | sort); do echo "B64_BEGIN $f"; base64 -w0 "$f"; echo; echo "B64_END $f"; done
