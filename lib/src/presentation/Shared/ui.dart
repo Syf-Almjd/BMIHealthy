@@ -14,15 +14,15 @@ class PageHeader extends StatelessWidget {
     final p = Pal.of(context);
     return Row(children: [
       Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Semantics(container: true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
               style: TextStyle(
                   fontSize: 30, fontWeight: FontWeight.w800, color: p.text)),
           if (subtitle != null)
             Text(subtitle!, style: TextStyle(fontSize: 15, color: p.muted)),
-        ]),
+        ])),
       ),
-      const ThemeToggle(),
+      Semantics(container: true, child: const ThemeToggle()),
     ]);
   }
 }
