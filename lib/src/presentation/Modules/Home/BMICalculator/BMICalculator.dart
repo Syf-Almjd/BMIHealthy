@@ -101,7 +101,8 @@ class _BMICalculatorState extends State<BMICalculator> {
       _check = c;
       _result = c.result;
     });
-    if (c.result != null) BmiStore.add(c.result!.bmi);
+    // History and its chart use adult bands, so only adult results (20+) are saved.
+    if (c.result != null && c.result!.adult) BmiStore.add(c.result!.bmi);
   }
 
   @override
@@ -311,7 +312,10 @@ class _ResultCard extends StatelessWidget {
             key: const Key('bmi_limits'),
             style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
         const SizedBox(height: 10),
-        Text('Saved to your history',
+        Text(
+            r.adult
+                ? 'Saved to your history'
+                : 'Not saved: history compares results with adult bands',
             style: TextStyle(
                 fontSize: 13, fontWeight: FontWeight.w600, color: p.accent)),
       ]),
