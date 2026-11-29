@@ -48,15 +48,11 @@ const String bmiLimitsText =
     'other factors when assessing health. If you have questions about your BMI, '
     'talk with your health care provider.';
 
-const String bmiTeen1819Text =
-    'CDC applies these categories to adults 20 and older, so at 18 or 19 treat '
-    'the result as a guide only.';
-
-/// Adult categories are shown from age 18 (WHO adult definition).
-bool showAdultCategory(double age) => age >= 18;
-
-/// WHO's BMI-for-age reference covers 5 to 19, so 18 and 19 get an extra note.
-bool showTeenOverlapNote(double age) => age >= 18 && age < 20;
+/// Adult categories are shown from age 20, as CDC applies them (adults 20 and older).
+/// For 2 through 19, CDC uses sex-specific BMI-for-age percentiles, which this app does not compute,
+/// so no category is shown there.
+/// Source: https://www.cdc.gov/bmi/child-teen-calculator/index.html
+bool showAdultCategory(double age) => age >= 20;
 
 /// BMI before display rounding. Only floating-point noise (beyond 9 decimals)
 /// is removed, so exact inputs such as 180 cm / 81 kg give exactly 25.
@@ -73,9 +69,14 @@ double bmiDisplay(double raw) {
   return rounded;
 }
 
-const String bmiUnder18Text =
-    'BMI categories for children and teens depend on age and sex, so adult '
-    'categories are not shown under 18.';
+const String bmiUnder20Text =
+    'Adult BMI categories apply from age 20. For ages 2 through 19, CDC '
+    'interprets BMI with sex-specific BMI-for-age percentiles, so no category '
+    'is shown here. Use CDC\'s child and teen BMI calculator or ask a health '
+    'care provider.';
+
+const String cdcChildBmiUrl =
+    'https://www.cdc.gov/bmi/child-teen-calculator/index.html';
 
 const String cdcBmiUrl =
     'https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html';
