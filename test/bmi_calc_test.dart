@@ -24,9 +24,11 @@ void main() {
     expect(i.result!.bmi, closeTo(22.1, 0.05));
   });
 
-  test('adult categories only from 18; children get no category', () {
-    expect(checkBmi(height: '150', weight: '40', age: '12', imperial: false).result!.adult, isFalse);
-    expect(checkBmi(height: '170', weight: '70', age: '18', imperial: false).result!.adult, isTrue);
+  test('adult categories only from 20 (CDC); 2 to 19 get no category', () {
+    for (final a in ['12', '18', '19']) {
+      expect(checkBmi(height: '170', weight: '70', age: a, imperial: false).result!.adult, isFalse, reason: 'age $a');
+    }
+    expect(checkBmi(height: '170', weight: '70', age: '20', imperial: false).result!.adult, isTrue);
   });
 
   test('store keeps old entries, adds dated ones, allows equal values', () async {
