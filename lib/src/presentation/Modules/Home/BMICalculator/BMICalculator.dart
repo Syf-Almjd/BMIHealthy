@@ -5,6 +5,7 @@ import '../../../../config/themes/pal.dart';
 import '../../../../data/local/bmi_store.dart';
 import '../../../../domain/bmi_calc.dart';
 import '../../../../domain/bmi_category.dart';
+import '../../../../domain/bmi_entry.dart';
 import '../../../Ads/ad_helper.dart';
 import '../../../Shared/ui.dart';
 
@@ -54,6 +55,44 @@ class _BMICalculatorState extends State<BMICalculator> {
     ).load();
   }
 
+  static String _num(double v) {
+    final t = v.toStringAsFixed(1);
+    return t.endsWith('.0') ? t.substring(0, t.length - 2) : t;
+  }
+
+  /// Converts what is typed to the new unit, so 170 cm becomes 66.9 in.
+  void _convert(TextEditingController c, double factor) {
+    final v = parseNumber(c.text);
+    if (v != null) c.text = _num(v * factor);
+  }
+
+  void _setUnit(bool imperial) {
+    if (imperial == _imperial) return;
+    if (imperial) {
+      _convert(_h, 1 / cmPerInch);
+      _convert(_w, 1 / kgPerPound);
+    } else {
+      _convert(_h, cmPerInch);
+      _convert(_w, kgPerPound);
+    }
+    setState(() {
+      _imperial = imperial;
+      _check = null;
+      _result = null;
+    });
+  }
+
+  /// After a first Calculate, errors follow the fields as they are edited.
+  void _edited(String _) {
+    if (_check == null && _result == null) return;
+    final c = checkBmi(
+        height: _h.text, weight: _w.text, age: _a.text, imperial: _imperial);
+    setState(() {
+      _check = c.ok ? null : BmiCheck(heightError: c.heightError, weightError: c.weightError, ageError: c.ageError);
+      _result = null;
+    });
+  }
+
   void _calculate() {
     FocusScope.of(context).unfocus();
     final c = checkBmi(
@@ -74,36 +113,36 @@ class _BMICalculatorState extends State<BMICalculator> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+        padding: EdgeInsets.fromLTRB(
+            16, 12, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
         children: [
           const PageHeader(title: 'BMI', subtitle: 'Body mass index calculator'),
           const SizedBox(height: 20),
           _Units(
               imperial: _imperial,
-              onChanged: (v) => setState(() {
-                    _imperial = v;
-                    _check = null;
-                    _result = null;
-                  })),
+              onChanged: _setUnit),
           const SizedBox(height: 16),
           _Field(
               fieldKey: const Key('height_field'),
               controller: _h,
               label: _imperial ? 'Height (in)' : 'Height (cm)',
-              error: _check?.heightError),
+              error: _check?.heightError,
+              onChanged: _edited),
           const SizedBox(height: 12),
           _Field(
               fieldKey: const Key('weight_field'),
               controller: _w,
               label: _imperial ? 'Weight (lb)' : 'Weight (kg)',
-              error: _check?.weightError),
+              error: _check?.weightError,
+              onChanged: _edited),
           const SizedBox(height: 12),
           _Field(
               fieldKey: const Key('age_field'),
               controller: _a,
               label: 'Age (years)',
               error: _check?.ageError,
-              whole: true),
+              whole: true,
+              onChanged: _edited),
           const SizedBox(height: 20),
           SizedBox(
             height: 56,
@@ -192,12 +231,14 @@ class _Field extends StatelessWidget {
   final String label;
   final String? error;
   final bool whole;
+  final ValueChanged<String>? onChanged;
   const _Field(
       {required this.fieldKey,
       required this.controller,
       required this.label,
       this.error,
-      this.whole = false});
+      this.whole = false,
+      this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +246,7 @@ class _Field extends StatelessWidget {
     return TextField(
       key: fieldKey,
       controller: controller,
+      onChanged: onChanged,
       keyboardType: TextInputType.numberWithOptions(decimal: !whole),
       style: TextStyle(fontSize: 18, color: p.text),
       decoration: InputDecoration(
@@ -260,15 +302,9 @@ class _ResultCard extends StatelessWidget {
           Text(bmiScaleText,
               key: const Key('bmi_scale'),
               style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
-          if (showTeenOverlapNote(r.age) && r.age < 20) ...[
-            const SizedBox(height: 8),
-            Text(bmiTeen1819Text,
-                key: const Key('bmi_teen'),
-                style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
-          ],
         ] else
-          Text(bmiUnder18Text,
-              key: const Key('bmi_under18'),
+          Text(bmiUnder20Text,
+              key: const Key('bmi_under20'),
               style: TextStyle(fontSize: 15, color: p.text, height: 1.4)),
         const SizedBox(height: 8),
         Text(bmiLimitsText,
