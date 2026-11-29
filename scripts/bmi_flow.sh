@@ -46,6 +46,7 @@ tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 6_bad_height
 tapedit 0; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "180"
+snap 6b_error_clears
 tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "95"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 7_second_result
@@ -59,6 +60,9 @@ tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 
 tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "12"
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; swp; sleep 2; snap 11_child_result
+tapedit 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5 6; do adb shell input keyevent 67; done; adb shell input text "19"
+adb shell input keyevent 4; sleep 1
+tapby "Calculate"; sleep 2; swp; sleep 2; snap 11b_age19
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
 tapby "History"; sleep 2; snap 12_history_after_relaunch
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
