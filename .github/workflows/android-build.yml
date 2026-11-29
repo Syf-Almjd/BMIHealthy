@@ -52,6 +52,12 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: flutter build apk --debug --dart-define=USE_TEST_ADS=true
+      - name: Keep the test APK (debug-signed, test ads only) for private testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: bmi-redesign-test-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 2
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
