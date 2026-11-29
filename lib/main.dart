@@ -19,7 +19,8 @@ void main() async {
 
   runApp(
     DevicePreview(
-      enabled: !kReleaseMode,
+      // Device frame only when asked for: flutter run --dart-define=DEVICE_PREVIEW=true
+      enabled: !kReleaseMode && const bool.fromEnvironment('DEVICE_PREVIEW'),
       builder: (context) => const MyApp(),
     ),
   );
