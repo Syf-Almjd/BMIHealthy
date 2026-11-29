@@ -35,6 +35,16 @@ android {
         // Version code and name come from pubspec.yaml (version: name+code).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "BMI Calculator"
+    }
+
+    buildTypes {
+        // Debug builds install next to the Play app (own package, own data) and are labelled.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "BMI v2 TEST"
+        }
     }
 
     if (hasReleaseKey) {
@@ -68,3 +78,4 @@ dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
     implementation("com.google.android.material:material:1.11.0-beta01")
 }
+
