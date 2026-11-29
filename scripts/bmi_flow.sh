@@ -50,7 +50,7 @@ tapedit 1; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 
 adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; snap 7_second_result
 tapby "History"; sleep 2; snap 8_history_light
-tapby "Switch to dark"; sleep 2; snap 9_history_dark
+tapby "Switch to dark"; adb shell screencap -p /sdcard/s_9a.png; adb pull /sdcard/s_9a.png shots/flow_9a_reveal_mid.png >/dev/null 2>&1; echo "STEP 9a"; sleep 2; snap 9_history_dark
 tapby "Calculator"; sleep 2; snap 10_calc_dark
 
 back; back
@@ -65,6 +65,15 @@ adb shell input keyevent 4; sleep 1
 tapby "Calculate"; sleep 2; sleep 2; snap 11b_age19
 adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
 tapby "History"; sleep 2; snap 12_history_after_relaunch
+adb shell wm size 360x760; sleep 4; tapby "Calculator"; sleep 2; snap 13_wide_calc
+tapby "Calculate"; sleep 2; snap 13b_wide_errors
+adb shell wm size 280x520; sleep 4; snap 14_small_errors
+tapedit 0; sleep 1; adb shell input text "170"
+tapedit 1; sleep 1; adb shell input text "70"
+tapedit 2; sleep 1; adb shell input text "30"; snap 14b_small_keyboard
+adb shell input keyevent 4; sleep 1
+tapby "Calculate"; sleep 2; snap 14c_small_result
+adb shell wm size reset
 adb logcat -d > shots/flow_logcat.txt 2>/dev/null
 echo "FLOW_FATAL=$(grep -c 'FATAL EXCEPTION' shots/flow_logcat.txt)"
 grep -A14 'FATAL EXCEPTION' shots/flow_logcat.txt | head -40 | cut -c1-200 | sed "s/^/FATALLOG: /"
