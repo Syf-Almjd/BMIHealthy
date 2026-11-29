@@ -1,408 +1,331 @@
-import 'dart:core';
-
-import 'package:bmihealthy/src/config/utils/managers/app_constants.dart';
-import 'package:bmihealthy/src/data/local/localData_cubit/local_data_cubit.dart';
-import 'package:bmihealthy/src/presentation/Modules/Theme/ThemeHeader.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import '../../../../config/utils/styles/app_colors.dart';
+import '../../../../config/themes/pal.dart';
+import '../../../../data/local/bmi_store.dart';
+import '../../../../domain/bmi_calc.dart';
 import '../../../../domain/bmi_category.dart';
-import '../../../../domain/bmi_entry.dart';
 import '../../../Ads/ad_helper.dart';
-import '../../../Shared/Components.dart';
+import '../../../Shared/ui.dart';
 
 class BMICalculator extends StatefulWidget {
   const BMICalculator({super.key});
+
   @override
   State<BMICalculator> createState() => _BMICalculatorState();
 }
 
 class _BMICalculatorState extends State<BMICalculator> {
-  int indexMaleFemale = 0;
-  bool imperial = false;
-  // Canonical metric values behind the text fields, so switching units back and
-  // forth does not drift through rounding. Only used while the field text is
-  // still the one we wrote.
-  double? _canonHeightCm, _canonWeightKg;
-  String _shownHeight = '', _shownWeight = '';
-  TextEditingController height = TextEditingController();
-  TextEditingController weight = TextEditingController();
-  TextEditingController age = TextEditingController();
-  late double heightData, weightData, ageData, result;
-  double rawBmi = 0;
-
-  bool isVisible = false;
-  BannerAd? _bannerAd;
-
-  @override
-  void initState() {
-    super.initState();
-    getAd();
-  }
+  final _h = TextEditingController(), _w = TextEditingController(), _a = TextEditingController();
+  bool _imperial = false;
+  BmiCheck? _check;
+  BmiResult? _result;
+  BannerAd? _ad;
+  int _adWidth = 0;
 
   @override
   void dispose() {
+    _ad?.dispose();
+    _h.dispose();
+    _w.dispose();
+    _a.dispose();
     super.dispose();
-    _bannerAd?.dispose();
   }
 
-  getAd() {
+  Future<void> _loadAd(int width) async {
+    if (_adWidth == width) return;
+    _adWidth = width;
+    final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+    if (size == null || !mounted) return;
     BannerAd(
       adUnitId: AdHelper.bannerAdUnitId,
+      size: size,
       request: const AdRequest(),
-      size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
-          setState(() {
-            _bannerAd = ad as BannerAd;
-          });
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() => _ad = ad as BannerAd);
         },
-        onAdFailedToLoad: (ad, err) {
-          ad.dispose();
-        },
+        onAdFailedToLoad: (ad, e) => ad.dispose(),
       ),
     ).load();
   }
 
+  void _calculate() {
+    FocusScope.of(context).unfocus();
+    final c = checkBmi(
+        height: _h.text, weight: _w.text, age: _a.text, imperial: _imperial);
+    setState(() {
+      _check = c;
+      _result = c.result;
+    });
+    if (c.result != null) BmiStore.add(c.result!.bmi);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text('BMI Calculator',
-                style: TextStyle(
-                    color: (Theme.of(context).textTheme.bodyMedium?.color ??
-                                    Colors.black)
-                                .computeLuminance() >
-                            0.5
-                        ? const Color(0xFF8AB4FF)
-                        : AppColors.primaryColor)),
-            ThemeHeader(),
-          ],
-        ),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.black
-            : Colors.white,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(left: 25, right: 25, top: 40),
-        physics: BouncingScrollPhysics(),
+    final p = Pal.of(context);
+    final w = MediaQuery.of(context).size.width.truncate() - 32;
+    _loadAd(w);
+    final r = _result;
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
-          Row(
-            children: [
-              radioButton("Male", Colors.blueAccent, 0),
-              radioButton("Female", Colors.pink, 1),
-            ],
-          ),
-          getCube(3, context),
-          SegmentedButton<bool>(
-            key: const Key('unit_toggle'),
-            segments: const [
-              ButtonSegment(value: false, label: Text('Metric (cm, kg)')),
-              ButtonSegment(value: true, label: Text('Imperial (in, lb)')),
-            ],
-            selected: {imperial},
-            onSelectionChanged: (v) => setState(() => switchUnits(v.first)),
-          ),
-          getCube(3, context),
-          const Text(
-            "Height:",
-          ),
-          getCube(2, context),
-          TextField(
-            key: const Key('height_field'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            controller: height,
-            decoration: InputDecoration(
-              hintText: imperial ? "Height (IN)" : "Height (CM)",
-              filled: true,
-              prefixIcon: const Icon(Icons.height),
-              border: OutlineInputBorder(
-                  borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.circular(8.0)),
-            ),
-          ),
-          getCube(5, context),
-          const Text(
-            "Weight:",
-          ),
-          getCube(2, context),
-          TextField(
-            key: const Key('weight_field'),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            controller: weight,
-
-            decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.monitor_weight_outlined),
-                hintText: imperial ? "Weight (LB)" : "Weight (KG)",
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide.none,
-                )),
-          ),
-          getCube(5, context),
-          const Text(
-            "Age:",
-          ),
-          getCube(2, context),
-          TextField(
-            key: const Key('age_field'),
-            keyboardType: TextInputType.number,
-            controller: age,
-            decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.calendar_month),
-                hintText: "Age",
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide.none,
-                )),
-          ),
-          getCube(7, context),
+          const PageHeader(title: 'BMI', subtitle: 'Body mass index calculator'),
+          const SizedBox(height: 20),
+          _Units(
+              imperial: _imperial,
+              onChanged: (v) => setState(() {
+                    _imperial = v;
+                    _check = null;
+                  })),
+          const SizedBox(height: 16),
+          _Field(
+              fieldKey: const Key('height_field'),
+              controller: _h,
+              label: _imperial ? 'Height (in)' : 'Height (cm)',
+              error: _check?.heightError),
+          const SizedBox(height: 12),
+          _Field(
+              fieldKey: const Key('weight_field'),
+              controller: _w,
+              label: _imperial ? 'Weight (lb)' : 'Weight (kg)',
+              error: _check?.weightError),
+          const SizedBox(height: 12),
+          _Field(
+              fieldKey: const Key('age_field'),
+              controller: _a,
+              label: 'Age (years)',
+              error: _check?.ageError,
+              whole: true),
+          const SizedBox(height: 20),
           SizedBox(
-            width: double.infinity,
-            height: 60.0,
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor:
-                    (Theme.of(context).textTheme.bodyMedium?.color ??
-                                    Colors.black)
-                                .computeLuminance() >
-                            0.5
-                        ? const Color(0xFF8AB4FF)
-                        : AppColors.primaryColor,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20.0)),
-              ),
-              onPressed: () {
-                validation();
-              },
-              child: const Text(
-                "Calculate",
-              ),
+            height: 56,
+            child: FilledButton(
+              key: const Key('calculate_button'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.onAccent,
+                  shape: const StadiumBorder(),
+                  textStyle:
+                      const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              onPressed: _calculate,
+              child: const Text('Calculate'),
             ),
           ),
-          getCube(7, context),
-          BMIDetails(isVisible),
+          if (r != null) ...[
+            const SizedBox(height: 20),
+            _ResultCard(r),
+          ],
+          if (_ad != null) ...[
+            const SizedBox(height: 16),
+            Center(
+                child: SizedBox(
+                    width: _ad!.size.width.toDouble(),
+                    height: _ad!.size.height.toDouble(),
+                    child: AdWidget(ad: _ad!))),
+          ],
         ],
       ),
     );
   }
+}
 
-  String _fmt(double v) {
-    final t = v.toStringAsFixed(1);
-    return t.endsWith('.0') ? t.substring(0, t.length - 2) : t;
-  }
+class _Units extends StatelessWidget {
+  final bool imperial;
+  final ValueChanged<bool> onChanged;
+  const _Units({required this.imperial, required this.onChanged});
 
-  /// Switch units and convert what is typed instead of clearing it.
-  void switchUnits(bool toImperial) {
-    if (toImperial == imperial) return;
-    double? cm, kg;
-    if (height.text.isNotEmpty && height.text == _shownHeight) {
-      cm = _canonHeightCm;
-    } else {
-      final h = double.tryParse(height.text.trim().replaceAll(',', '.'));
-      if (h != null && h > 0) cm = imperial ? h * cmPerInch : h;
-    }
-    if (weight.text.isNotEmpty && weight.text == _shownWeight) {
-      kg = _canonWeightKg;
-    } else {
-      final w = double.tryParse(weight.text.trim().replaceAll(',', '.'));
-      if (w != null && w > 0) kg = imperial ? w * kgPerPound : w;
-    }
-    imperial = toImperial;
-    _canonHeightCm = cm;
-    _canonWeightKg = kg;
-    _shownHeight =
-        cm == null ? height.text : _fmt(imperial ? cm / cmPerInch : cm);
-    _shownWeight =
-        kg == null ? weight.text : _fmt(imperial ? kg / kgPerPound : kg);
-    height.text = _shownHeight;
-    weight.text = _shownWeight;
-  }
-
-  validation() {
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (height.text.isEmpty) {
-      showToast("Height is required*", context);
-      return;
-    }
-    if (weight.text.isEmpty) {
-      showToast("Weight is required*", context);
-      return;
-    }
-    if (age.text.isEmpty) {
-      showToast("Age is required*", context);
-      return;
-    }
-
-    final h = double.tryParse(height.text.trim().replaceAll(',', '.'));
-    final w = double.tryParse(weight.text.trim().replaceAll(',', '.'));
-    final a = double.tryParse(age.text.trim());
-    if (h == null || h <= 0) {
-      showToast("Enter a valid height", context);
-      return;
-    }
-    if (w == null || w <= 0) {
-      showToast("Enter a valid weight", context);
-      return;
-    }
-    if (a == null || a <= 0) {
-      showToast("Enter a valid age", context);
-      return;
-    }
-    heightData = imperial ? h * cmPerInch : h;
-    weightData = imperial ? w * kgPerPound : w;
-    ageData = a;
-    rawBmi = bmiRaw(heightData, weightData);
-    final bmiNow = bmiDisplay(rawBmi);
-    showToast(bmiNow.toString(), context);
-    setState(() {
-      result = bmiNow;
-      isVisible = true;
-    });
-    LocalDataCubit.get(context)
-        .saveDataToList(AppConstants.previousBmiList,
-            BmiEntry.encode(result, DateTime.now()));
-    return;
-  }
-
-  double BMI(double height, double weight) {
-    return bmiFromMetric(height, weight);
-  }
-
-  void MaleFemaleIndex(int index) {
-    setState(() {
-      indexMaleFemale = index;
-    });
-  }
-
-  Widget BMIDetails(bool isVisibleBMIDetials) {
-    if (!isVisibleBMIDetials) return const SizedBox.shrink();
-    final txt = Theme.of(context).textTheme.bodyMedium?.color ??
-        Theme.of(context).colorScheme.onSurface;
-    final adult = showAdultCategory(ageData);
-    final cat = bmiCategory(rawBmi);
-    return Column(
-      children: [
-        Text(
-          textAlign: TextAlign.center,
-          "Details: $result BMI",
-          style: TextStyle(fontSize: 18, color: txt),
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    Widget chip(String label, bool value) {
+      final sel = imperial == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: sel,
+          label: label,
+          child: Material(
+            color: sel ? p.accent : Colors.transparent,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => onChanged(value),
+              child: SizedBox(
+                height: 44,
+                child: Center(
+                    child: ExcludeSemantics(
+                        child: Text(label,
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: sel ? p.onAccent : p.muted)))),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
-        if (adult) ...[
-          Text(
-            bmiCategoryLabel(cat),
-            key: const Key('bmi_category'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: txt),
+      );
+    }
+
+    return Container(
+      key: const Key('unit_toggle'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: p.line)),
+      child: Row(children: [chip('Metric', false), chip('Imperial', true)]),
+    );
+  }
+}
+
+class _Field extends StatelessWidget {
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String label;
+  final String? error;
+  final bool whole;
+  const _Field(
+      {required this.fieldKey,
+      required this.controller,
+      required this.label,
+      this.error,
+      this.whole = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return TextField(
+      key: fieldKey,
+      controller: controller,
+      keyboardType: TextInputType.numberWithOptions(decimal: !whole),
+      style: TextStyle(fontSize: 18, color: p.text),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: p.muted),
+        errorText: error,
+        errorStyle: TextStyle(color: p.text, fontWeight: FontWeight.w600),
+        errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide(color: p.text, width: 1.6)),
+        focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide(color: p.text, width: 1.6)),
+      ),
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  final BmiResult r;
+  const _ResultCard(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final cat = r.category;
+    return Container(
+      key: const Key('result_card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: p.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Your BMI', style: TextStyle(fontSize: 14, color: p.muted)),
+        Text(r.bmi.toStringAsFixed(1),
+            key: const Key('bmi_value'),
+            style: TextStyle(
+                fontSize: 56, fontWeight: FontWeight.w800, color: p.text)),
+        if (r.adult) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+                color: p.accent, borderRadius: BorderRadius.circular(20)),
+            child: Text(bmiCategoryLabel(cat),
+                key: const Key('bmi_category'),
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700, color: p.onAccent)),
           ),
-          const SizedBox(height: 12),
-          // The artwork has a baked-in label band (older, non-WHO ranges);
-          // show only the figure. The intervals are stated in the text below.
-          ClipRect(
-            child: Align(
-              alignment: Alignment.topCenter,
-              heightFactor: 0.8,
-              child: Image.asset(bmiCategoryImage(cat),
-                  key: const Key('bmi_figure'), scale: 2, semanticLabel: bmiCategoryLabel(cat)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            bmiScaleText,
-            key: Key('bmi_scale'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: txt),
-          ),
-          if (showTeenOverlapNote(ageData)) ...[
-            const SizedBox(height: 12),
-            Text(
-              bmiTeen1819Text,
-              key: Key('bmi_teen'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: txt),
-            ),
+          const SizedBox(height: 16),
+          _Scale(r.raw),
+          const SizedBox(height: 14),
+          Text(bmiScaleText,
+              key: const Key('bmi_scale'),
+              style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
+          if (showTeenOverlapNote(r.age) && r.age < 20) ...[
+            const SizedBox(height: 8),
+            Text(bmiTeen1819Text,
+                key: const Key('bmi_teen'),
+                style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
           ],
         ] else
-          Text(
-            bmiUnder18Text,
-            key: Key('bmi_under18'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: txt),
-          ),
-        const SizedBox(height: 12),
-        Text(
-          bmiLimitsText,
-          key: Key('bmi_limits'),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: txt),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: txt.computeLuminance() > 0.5
-                ? const Color(0xFF8AB4FF)
-                : null,
-            side: txt.computeLuminance() > 0.5
-                ? const BorderSide(color: Color(0xFF8AB4FF))
-                : null,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.0)),
-          ),
-          onPressed: () {
-            showToast("Click the back Button to go back", context);
-            openUrl(whoBmiUrl);
-          },
-          child: const Text('WHO: Obesity and overweight'),
-        ),
-        getCube(1, context),
-        if (_bannerAd != null) adWidget(),
-        const SizedBox(height: 40),
-      ],
+          Text(bmiUnder18Text,
+              key: const Key('bmi_under18'),
+              style: TextStyle(fontSize: 15, color: p.text, height: 1.4)),
+        const SizedBox(height: 8),
+        Text(bmiLimitsText,
+            key: const Key('bmi_limits'),
+            style: TextStyle(fontSize: 14, color: p.muted, height: 1.4)),
+        const SizedBox(height: 10),
+        Text('Saved to your history',
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w600, color: p.accent)),
+      ]),
     );
   }
+}
 
-  Widget adWidget() {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SizedBox(
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
-      ),
-    );
-  }
+/// Four-band bar (under 18.5, 18.5 to 25, 25 to 30, 30 and over) with a marker.
+class _Scale extends StatelessWidget {
+  final double bmi;
+  const _Scale(this.bmi);
 
-  Widget radioButton(String value, Color color, int index) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12.0),
-        height: 80,
-        child: TextButton(
-            style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.all(
-                  indexMaleFemale == index ? color : Colors.grey[200],
-                ),
-                shape: MaterialStatePropertyAll(
-                  RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.0)),
-                )),
-            onPressed: () {
-              MaleFemaleIndex(index);
-            },
-            child: Text(
-              value,
-              style: TextStyle(
-                  color: indexMaleFemale == index ? Colors.white : color),
-            )),
-      ),
-    );
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    const lo = 15.0, hi = 40.0;
+    final pos = ((bmi - lo) / (hi - lo)).clamp(0.0, 1.0);
+    return LayoutBuilder(builder: (context, c) {
+      double seg(double a, double b) => c.maxWidth * (b - a) / (hi - lo);
+      return Semantics(
+        label: 'BMI scale',
+        child: SizedBox(
+          height: 18,
+          width: c.maxWidth,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Row(children: [
+              for (final s in [
+                [lo, 18.5, 0.25],
+                [18.5, 25.0, 0.55],
+                [25.0, 30.0, 0.35],
+                [30.0, hi, 0.2],
+              ])
+                Container(
+                    width: seg(s[0], s[1]),
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 5),
+                    color: p.accent.withOpacity(s[2])),
+            ]),
+            Positioned(
+                left: c.maxWidth * pos - 7,
+                top: 2,
+                child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                        color: p.text,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.bg, width: 2)))),
+          ]),
+        ),
+      );
+    });
   }
 }
