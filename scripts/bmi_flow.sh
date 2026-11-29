@@ -1,5 +1,5 @@
 #!/bin/bash
-P=com.mjd.bmihealthy.bmihealthy; mkdir -p shots
+P=com.mjd.bmihealthy.bmihealthy.test; mkdir -p shots
 dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 # tapby <substring> : taps the first node whose text or content-desc contains the substring
 tapby(){ dump | python3 -c "
@@ -30,6 +30,7 @@ for t in 1 2 3 4; do adb shell monkey -p $P -c android.intent.category.LAUNCHER 
 sleep 6; dump >/dev/null; snap 1_calc_light
 SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}
 echo "SIZE $SZ"
+echo "PKGID $(adb shell pm list packages | grep -i bmihealthy | tr -d '\r' | tr '\n' ' ') LABEL_DUMP $(adb shell dumpsys package $P | grep -m2 -E 'versionName|firstInstallTime' | tr -d '\r' | tr '\n' ' ')"
 swp(){ adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 150; }
 back(){ adb shell input swipe $((W/2)) $((H/5)) $((W/2)) $((H*3/4)) 100; }
 tapby "Calculate"; sleep 1; snap 2_empty_errors
