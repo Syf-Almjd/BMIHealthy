@@ -51,12 +51,12 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build apk --debug --dart-define=USE_TEST_ADS=true
-      - name: Keep the test APK (debug-signed, test ads only) for private testing
+      - run: flutter build apk --profile --split-per-abi --dart-define=USE_TEST_ADS=true
+      - name: Keep the arm64 test APK (profile build, debug-signed, test ads only) for private testing
         uses: actions/upload-artifact@v4
         with:
           name: bmi-redesign-test-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-profile.apk
           retention-days: 2
       - name: Enable KVM
         run: |
@@ -71,5 +71,5 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb install -r build/app/outputs/flutter-apk/app-x86_64-profile.apk
             bash scripts/bmi_flow.sh
