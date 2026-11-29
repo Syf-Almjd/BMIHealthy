@@ -83,6 +83,7 @@ class _BMICalculatorState extends State<BMICalculator> {
               onChanged: (v) => setState(() {
                     _imperial = v;
                     _check = null;
+                    _result = null;
                   })),
           const SizedBox(height: 16),
           _Field(
