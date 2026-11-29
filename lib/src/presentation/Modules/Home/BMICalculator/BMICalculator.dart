@@ -25,6 +25,7 @@ class _BMICalculatorState extends State<BMICalculator> {
   int _adWidth = 0;
   final _scroll = ScrollController();
   final _resultKey = GlobalKey();
+  final _calcKey = GlobalKey();
 
   @override
   void dispose() {
@@ -112,8 +113,10 @@ class _BMICalculatorState extends State<BMICalculator> {
       if (ctx != null) {
         Scrollable.ensureVisible(ctx,
             alignment: 0.03, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      } else if (_scroll.hasClients) {
-        _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      } else if (_calcKey.currentContext != null) {
+        // Errors: keep the fields and the Calculate button fully on screen.
+        Scrollable.ensureVisible(_calcKey.currentContext!,
+            alignment: 1.0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       }
     });
   }
@@ -162,6 +165,7 @@ class _BMICalculatorState extends State<BMICalculator> {
               onChanged: _edited),
           const SizedBox(height: 20),
           SizedBox(
+            key: _calcKey,
             height: 56,
             child: FilledButton(
               key: const Key('calculate_button'),
