@@ -1,11 +1,13 @@
 import 'package:adaptive_theme/adaptive_theme.dart';
-import 'package:bmihealthy/src/presentation/Cubits/theme_bloc/theme_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'config/utils/managers/app_constants.dart';
 import 'data/local/localData_cubit/local_data_cubit.dart';
 import 'domain/NaviController.dart';
+import 'presentation/Cubits/theme_bloc/theme_bloc.dart';
+import 'presentation/Modules/Theme/theme_reveal.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -14,12 +16,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (context) => LocalDataCubit(),
-        ),
-        BlocProvider(
-          create: (context) => ThemeBloc(),
-        ),
+        BlocProvider(create: (context) => LocalDataCubit()),
+        BlocProvider(create: (context) => ThemeBloc()),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {
@@ -32,6 +30,15 @@ class MyApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               title: AppConstants.appTitle,
               theme: state.themeData,
+              themeAnimationDuration: Duration.zero,
+              builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: (state.themeData.brightness == Brightness.dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(statusBarColor: Colors.transparent),
+                  child: RepaintBoundary(
+                      key: ThemeReveal.boundaryKey,
+                      child: child ?? const SizedBox.shrink())),
               home: const NavigationController(),
             ),
           );
