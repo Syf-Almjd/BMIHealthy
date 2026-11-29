@@ -39,6 +39,11 @@ class HistoryPage extends StatelessWidget {
               else ...[
                 if (recent.length >= 2) ...[
                   BmiChart(values: recent.map((e) => e.value!).toList()),
+                  const SizedBox(height: 8),
+                  Text(
+                      'Guide lines at 18.5, 25 and 30 are adult bands (CDC, age 20 and over). Only adult results are saved. Results saved before this update may include other ages.',
+                      key: const Key('chart_note'),
+                      style: TextStyle(fontSize: 13, color: p.muted, height: 1.4)),
                   const SizedBox(height: 16),
                 ],
                 for (final e in shown) _Row(entry: e),
