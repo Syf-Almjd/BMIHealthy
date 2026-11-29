@@ -7,6 +7,7 @@ import 'config/utils/managers/app_constants.dart';
 import 'data/local/localData_cubit/local_data_cubit.dart';
 import 'domain/NaviController.dart';
 import 'presentation/Cubits/theme_bloc/theme_bloc.dart';
+import 'presentation/Cubits/theme_bloc/theme_event.dart';
 import 'presentation/Modules/Theme/theme_reveal.dart';
 
 class MyApp extends StatelessWidget {
