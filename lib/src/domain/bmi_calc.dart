@@ -47,7 +47,7 @@ BmiCheck checkBmi(
   if (a == null) {
     ae = 'Enter your age in years';
   } else if (a < 2 || a > 120) {
-    ae = 'Age should be 2 to 120';
+    ae = 'Enter an age from 2 to 120';
   }
   if (he != null || we != null || ae != null) {
     return BmiCheck(heightError: he, weightError: we, ageError: ae);
