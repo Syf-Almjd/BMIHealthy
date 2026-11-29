@@ -1,109 +1,53 @@
 import 'package:flutter/material.dart';
 
 import '../utils/managers/app_constants.dart';
-import '../utils/styles/app_colors.dart';
+import 'pal.dart';
 
-ThemeData getApplicationTheme() {
-  return ThemeData.light().copyWith(
-    // main colors of the app
-    colorScheme:
-        const ColorScheme.light().copyWith(primary: AppColors.primaryColor),
-    primaryColorLight: AppColors.primaryColor,
-    primaryColor: AppColors.primaryColor,
-    hoverColor: AppColors.lowLightPriority,
-    //Text Theme
-    textTheme: ThemeData.light().textTheme.apply(
-          fontFamily: AppConstants.appFontFamily,
-        ),
-    primaryTextTheme: ThemeData.light().textTheme.apply(
-          fontFamily: AppConstants.appFontFamily,
-        ),
-    // //input theme
-    // inputDecorationTheme: InputDecorationTheme(
-    //   fillColor: AppColors.white,
-    //   contentPadding: const EdgeInsets.all(AppPadding.p8),
-    //   // hint style
-    //   hintStyle: getRegularStyle(color: AppColors.black),
-    //
-    //   // label style
-    //   labelStyle: getMediumStyle(color: AppColors.greyDark),
-    //   // error style
-    //   errorStyle: getRegularStyle(color: AppColors.redColor),
-    //
-    //   // enabled border
-    //   enabledBorder: OutlineInputBorder(
-    //       // elevated butt
-    //       borderSide: BorderSide(
-    //           color: AppColors.secondaryColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //
-    //   // focused border
-    //   focusedBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.primaryColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //
-    //   // error border
-    //   errorBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.redColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //   // focused error border
-    //   focusedErrorBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.primaryColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),)
+ThemeData _build(Pal p, Brightness b) {
+  final base = b == Brightness.dark ? ThemeData.dark() : ThemeData.light();
+  final tt = base.textTheme.apply(
+      fontFamily: AppConstants.appFontFamily,
+      bodyColor: p.text,
+      displayColor: p.text);
+  OutlineInputBorder border(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(28),
+      borderSide: BorderSide(color: c, width: 1.2));
+  return base.copyWith(
+    scaffoldBackgroundColor: p.bg,
+    canvasColor: p.bg,
+    primaryColor: p.accent,
+    primaryColorLight: p.accent,
+    hoverColor: p.card,
+    dividerColor: p.line,
+    colorScheme: (b == Brightness.dark
+            ? const ColorScheme.dark()
+            : const ColorScheme.light())
+        .copyWith(
+            primary: p.accent,
+            onPrimary: p.onAccent,
+            surface: p.card,
+            onSurface: p.text,
+            onSurfaceVariant: p.muted,
+            outline: p.line),
+    textTheme: tt,
+    primaryTextTheme: tt,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: p.card,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      hintStyle: TextStyle(color: p.muted, fontSize: 16),
+      border: border(p.line),
+      enabledBorder: border(p.line),
+      focusedBorder: border(p.accent),
+    ),
+    snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.text,
+        contentTextStyle: TextStyle(color: p.bg, fontSize: 15),
+        behavior: SnackBarBehavior.floating),
   );
 }
 
-ThemeData getDarkApplicationTheme() {
-  return ThemeData.dark().copyWith(
-    // main colors of the app
-    colorScheme:
-        const ColorScheme.dark().copyWith(primary: AppColors.secondaryColor),
-    hoverColor: AppColors.black,
-    primaryColorLight: AppColors.scaffoldColor,
-    scaffoldBackgroundColor: AppColors.black,
+ThemeData getApplicationTheme() => _build(Pal.light, Brightness.light);
 
-    //Text Theme
-    textTheme: ThemeData.dark().textTheme.apply(
-          fontFamily: AppConstants.appFontFamily,
-        ),
-    primaryTextTheme: ThemeData.dark().textTheme.apply(
-          fontFamily: AppConstants.appFontFamily,
-        ),
-
-    // //input theme
-    // inputDecorationTheme: InputDecorationTheme(
-    //   contentPadding: const EdgeInsets.all(AppPadding.p8),
-    //   // hint style
-    //   hintStyle: getRegularStyle(color: AppColors.grey),
-    //
-    //   // label style
-    //   labelStyle: getMediumStyle(color: AppColors.greyDark),
-    //   // error style
-    //   errorStyle: getRegularStyle(color: AppColors.redColor),
-    //
-    //   // enabled border
-    //   enabledBorder: OutlineInputBorder(
-    //       borderSide: BorderSide(color: AppColors.grey, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //
-    //   // focused border
-    //   focusedBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.primaryColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //
-    //   // error border
-    //   errorBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.redColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),
-    //   // focused error border
-    //   focusedErrorBorder: OutlineInputBorder(
-    //       borderSide:
-    //           BorderSide(color: AppColors.primaryColor, width: AppSize.s1_5),
-    //       borderRadius: const BorderRadius.all(Radius.circular(AppSize.s8))),)
-  );
-}
+ThemeData getDarkApplicationTheme() => _build(Pal.dark, Brightness.dark);
