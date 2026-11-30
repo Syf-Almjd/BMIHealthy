@@ -25,7 +25,12 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build appbundle --release
+      - run: flutter build appbundle --release --no-shrink
+      - name: Prove shrinking is off in the release bundle (Room class must be present by its real name)
+        run: |
+          rm -rf /tmp/aabd && mkdir /tmp/aabd && unzip -q build/app/outputs/bundle/release/app-release.aab 'base/dex/*' -d /tmp/aabd
+          n=$(cat /tmp/aabd/base/dex/*.dex | grep -ac "androidx/work/impl/WorkDatabase_Impl"); echo "WorkDatabase_Impl refs in dex: $n"
+          [ "$n" -gt 0 ]
       - name: Check 16 KB page alignment of native libraries (64-bit)
         run: |
           rm -rf /tmp/aabx && mkdir -p /tmp/aabx
