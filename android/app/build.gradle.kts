@@ -79,6 +79,16 @@ android {
     }
 }
 
+// R8 minification renamed Room's generated WorkDatabase_Impl in the release build, so the app
+// crashed at launch (WorkManager init). Force it off after the Flutter plugin has configured
+// the release type, so neither the flag nor the plugin default can turn it back on.
+afterEvaluate {
+    android.buildTypes.getByName("release").apply {
+        isMinifyEnabled = false
+        isShrinkResources = false
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
