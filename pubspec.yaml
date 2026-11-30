@@ -2,7 +2,7 @@ name: bmihealthy
 description: New BMI Calcautor with suggetions
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.0.3+5
+version: 1.0.4+6
 
 environment:
   sdk: '>=3.1.2 <4.0.0'
@@ -11,12 +11,6 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.2
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  integration_test:
-    sdk: flutter
   google_mobile_ads: ^9.2.0
 
   # UI Libraries
@@ -32,6 +26,12 @@ dev_dependencies:
 
   #SaifAlmajd Packages
   device_preview: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_launcher_icons: "^0.12.0"
 
 #run flutter pub run flutter_launcher_icons:main
