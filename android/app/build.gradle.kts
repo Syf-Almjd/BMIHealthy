@@ -86,6 +86,7 @@ afterEvaluate {
     android.buildTypes.getByName("release").apply {
         isMinifyEnabled = false
         isShrinkResources = false
+        proguardFiles("proguard-rules.pro")
     }
 }
 
