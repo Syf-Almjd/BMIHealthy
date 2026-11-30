@@ -35,6 +35,31 @@ android {
         // Version code and name come from pubspec.yaml (version: name+code).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "BMI Calculator"
+    }
+
+    // The release lint "vital" check crashes inside the lint tool itself on a plugin file
+    // (NoSuchMethodError in lint), which broke the release build once the runtime packages
+    // became real dependencies. It checks nothing about our code, so it is switched off.
+    lint {
+        checkReleaseBuilds = false
+    }
+
+    buildTypes {
+        // Debug builds install next to the Play app (own package, own data) and are labelled.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "BMI v2 TEST"
+        }
+        // Profile builds are optimised like release but signed with the debug key and
+        // installed next to the Play app. Used for private testing only, never uploaded.
+        maybeCreate("profile").apply {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "BMI v2 TEST"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     if (hasReleaseKey) {
@@ -54,6 +79,17 @@ android {
     }
 }
 
+// R8 minification renamed Room's generated WorkDatabase_Impl in the release build, so the app
+// crashed at launch (WorkManager init). Force it off after the Flutter plugin has configured
+// the release type, so neither the flag nor the plugin default can turn it back on.
+afterEvaluate {
+    android.buildTypes.getByName("release").apply {
+        isMinifyEnabled = false
+        isShrinkResources = false
+        proguardFiles("proguard-rules.pro")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
@@ -68,3 +104,4 @@ dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
     implementation("com.google.android.material:material:1.11.0-beta01")
 }
+
