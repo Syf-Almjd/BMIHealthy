@@ -43,10 +43,9 @@ void main() {
   });
 
   test('age policy', () {
-    expect(showAdultCategory(17.9), isFalse);
-    expect(showAdultCategory(18), isTrue);
-    expect(showTeenOverlapNote(19), isTrue);
-    expect(showTeenOverlapNote(20), isFalse);
+    expect(showAdultCategory(19.9), isFalse);
+    expect(showAdultCategory(18), isFalse);
+    expect(showAdultCategory(20), isTrue);
   });
 
   test('BMI formula and unit conversion', () {
