@@ -51,13 +51,20 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build apk --profile --split-per-abi --dart-define=USE_TEST_ADS=true
-      - name: Keep the arm64 test APK (profile build, debug-signed, test ads only) for private testing
-        uses: actions/upload-artifact@v4
-        with:
-          name: bmi-redesign-test-apk
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-profile.apk
-          retention-days: 2
+      - name: Throwaway test key made in this run (not the upload key, never stored)
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-test.jks" -storepass citest123 -keypass citest123 -alias citest -keyalg RSA -keysize 2048 -validity 2 -dname "CN=ci-test"
+          printf 'storeFile=%s\nstorePassword=citest123\nkeyAlias=citest\nkeyPassword=citest123\n' "$RUNNER_TEMP/ci-test.jks" > android/key.properties
+      - name: Build the RELEASE APK (release mode; test ads only through the compile flag)
+        run: flutter build apk --release --split-per-abi --dart-define=USE_TEST_ADS=true
+      - name: Check release plugin registration and manifest permissions
+        run: |
+          f=android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+          echo "--- registered plugins in the release build"; grep -E "\.add\(|new " $f | sed 's/^ *//' | head -40
+          echo "--- merged release manifest permissions"; grep -rhE "uses-permission" build/app/intermediates/merged_manifests/release* | sed 's/^ *//' | sort -u
+          grep -qi "googlemobileads" $f && grep -qi "sharedpreferences" $f && grep -qi "urllauncher" $f
+          grep -rhE "android.permission.INTERNET" build/app/intermediates/merged_manifests/release* | grep -q INTERNET
+          grep -rhE "com.google.android.gms.permission.AD_ID" build/app/intermediates/merged_manifests/release* | grep -q AD_ID
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -71,5 +78,12 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r build/app/outputs/flutter-apk/app-x86_64-profile.apk
-            bash scripts/bmi_flow.sh
+            adb install -r build/app/outputs/flutter-apk/app-x86_64-release.apk
+            APP_ID=com.mjd.bmihealthy.bmihealthy bash scripts/bmi_flow.sh
+      - name: Keep the emulator screenshots of the release-mode run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mode-flow-shots
+          path: shots/
+          retention-days: 2
