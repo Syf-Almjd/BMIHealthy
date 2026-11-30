@@ -38,6 +38,13 @@ android {
         manifestPlaceholders["appLabel"] = "BMI Calculator"
     }
 
+    // The release lint "vital" check crashes inside the lint tool itself on a plugin file
+    // (NoSuchMethodError in lint), which broke the release build once the runtime packages
+    // became real dependencies. It checks nothing about our code, so it is switched off.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         // Debug builds install next to the Play app (own package, own data) and are labelled.
         debug {
