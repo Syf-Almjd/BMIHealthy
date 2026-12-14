@@ -1,66 +1,136 @@
-# BMI Calculator App
+# BMIHealthy
 
-## Overview
+**A clean Flutter BMI calculator with category-based health guidance, saved history and light/dark themes - published on Google Play.**
 
-Welcome to the BMI Calculator App! This application is designed to help users calculate their Body Mass Index (BMI) and provide personalized weight details based on the calculated BMI. Whether you are on a fitness journey, maintaining a healthy lifestyle, or simply curious about your body composition, this app is here to assist you.
+[![Google Play](https://img.shields.io/badge/Google%20Play-available-3DDC84?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.mjd.bmihealthy.bmihealthy)
+[![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![State](https://img.shields.io/badge/state-BLoC%20%2F%20Cubit-blueviolet)](https://bloclibrary.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/Syf-Almjd/BMIHealthy)](https://github.com/Syf-Almjd/BMIHealthy/commits)
+[![Stars](https://img.shields.io/github/stars/Syf-Almjd/BMIHealthy?style=flat)](https://github.com/Syf-Almjd/BMIHealthy/stargazers)
+
+## What it does
+
+Enter gender, height, weight and age and BMIHealthy returns your BMI, which category it falls into, and practical guidance on whether to maintain, lose or gain weight. Every result can be revisited later from a local history. Nothing leaves the device: history is stored with `shared_preferences` and there is no account or backend.
 
 ## Features
 
-### 1. BMI Calculation
+- **BMI calculation** from height (cm) and weight (kg): `BMI = weight / height^2 * 10000`.
+- **Category guidance** with an illustration and advice text for each band (underweight, normal, at risk, overweight, obese).
+- **History** of previous results, swipe to remove, persisted locally.
+- **Light and dark themes** (`adaptive_theme` + a `ThemeBloc`), toggled from the header.
+- **Portrait-locked, bottom-navigation UI** with Home and History tabs.
+- **Banner ads** via Google Mobile Ads (Android and iOS).
+- **Automated checks**: an integration test of the History screens, plus GitHub Actions workflows that build a debug APK and a release bundle, verify 16 KB native-library page alignment for Play's requirements, and run the test on an Android emulator.
 
-Easily calculate your BMI by entering your height and weight. The app uses the standard BMI formula (BMI = weight(kg) / height(m)^2) to provide you with an accurate assessment of your body mass index.
+## Screenshots
 
-### 2. Weight Details
+| Calculator (light) | Result and suggestions | Calculator (dark) |
+|---|---|---|
+| <img src="assets/screenshots/image1.jpeg" width="200"> | <img src="assets/screenshots/image2.jpeg" width="200"> | <img src="assets/screenshots/image4.jpeg" width="200"> |
 
-After calculating your BMI, the app provides personalized weight details to guide you on your health and fitness goals. It offers suggestions on whether you should maintain, lose, or gain weight based on your BMI category (Underweight, Normal Weight, Overweight, or Obese).
+| Result (dark) | History (swipe to remove) |
+|---|---|
+| <img src="assets/screenshots/image3.jpeg" width="200"> | <img src="assets/screenshots/image5.jpeg" width="200"> |
 
-### 3. User-Friendly Interface
+## Tech stack
 
-The app features an intuitive and user-friendly interface, making it easy for anyone to input their height and weight, receive their BMI result, and understand the associated weight details.
+| Area | Technology |
+|---|---|
+| Framework | Flutter, Dart `>=3.1.2 <4.0.0` |
+| State management | `flutter_bloc` (Cubit / Bloc) |
+| Persistence | `shared_preferences` |
+| Theming | `adaptive_theme`, custom `ThemeBloc` |
+| Monetisation | `google_mobile_ads` |
+| UI utilities | `toastification`, `url_launcher`, `device_preview` (debug builds only), Montserrat font |
+| Testing / CI | `integration_test`, GitHub Actions (Android build + emulator run) |
+| Platforms | Android, iOS (plus generated web / desktop runners) |
 
-### 4. Health Tips
+## Architecture
 
-Receive valuable health tips and information based on your BMI category. The app offers advice on nutrition, exercise, and lifestyle changes tailored to your specific needs.
+The app follows a light layered layout (`config` / `data` / `domain` / `presentation`) with Cubits for local data and theme state.
 
-### 5. Health Tips
+```mermaid
+flowchart TD
+    UI["Presentation<br/>BMICalculator, HistoryPage, ThemeHeader"] -->|"events / calls"| BLOC["Cubits<br/>ThemeBloc, LocalDataCubit"]
+    BLOC -->|"read / write"| DATA[("shared_preferences<br/>previousBmiList")]
+    NAV["NavigationController<br/>bottom navigation"] --> UI
+    APP["MyApp<br/>MultiBlocProvider + AdaptiveTheme"] --> NAV
+    UI --> ADS["AdHelper<br/>Google Mobile Ads banner"]
+```
 
-Go back anytime to see your previous records of BMI.
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant C as BMICalculator
+    participant L as LocalDataCubit
+    participant P as SharedPreferences
+    U->>C: height, weight, age
+    C->>C: BMI = weight / height^2 * 10000
+    C->>C: pick category, advice, illustration
+    C->>L: saveDataToList(previousBmiList, result)
+    L->>P: setStringList
+    C-->>U: BMI value + guidance
+```
 
-### Screenshots
+## Project structure
 
-| Screenshot 1                                    | Screenshot 2                                    | Screenshot 3                                    |
-|-------------------------------------------------|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 1](assets/screenshots/image1.jpeg) | ![Screenshot 2](assets/screenshots/image2.jpeg) | ![Screenshot 3](assets/screenshots/image3.jpeg) |
+```text
+BMIHealthy/
+├── lib/
+│   ├── main.dart                         # entry point, orientation lock, bloc observer
+│   └── src/
+│       ├── app.dart                      # providers, theme, MaterialApp
+│       ├── config/                       # themes, colours, constants, bloc observer
+│       ├── data/local/                   # LocalDataCubit (shared_preferences)
+│       ├── domain/                       # NavigationController, models
+│       └── presentation/
+│           ├── Modules/Home/BMICalculator/
+│           ├── Modules/History/
+│           ├── Modules/Theme/
+│           └── Ads/
+├── integration_test/history_test.dart    # emulator test of the History screens
+├── scripts/run_it.sh                     # CI helper: runs the test and captures screenshots
+├── .github/workflows/                    # Android build check, signed release bundle
+├── assets/                               # BMI illustrations, fonts, screenshots
+└── pubspec.yaml
+```
 
-| Screenshot 4                                    | Screenshot 5                                    |
-|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 4](assets/screenshots/image4.jpeg) | ![Screenshot 5](assets/screenshots/image5.jpeg) |
+## Getting started
 
+**Prerequisites:** Flutter SDK with Dart 3.1.2 or newer, and an Android or iOS device/emulator.
 
+```bash
+git clone https://github.com/Syf-Almjd/BMIHealthy.git
+cd BMIHealthy
+flutter pub get
+flutter run
+```
 
-## How to Use
+Run the integration test on a connected Android emulator (uses Google's sample ad unit):
 
-1. **Input your Height and Weight:** Open the app and enter your height and weight in the designated fields.
-2. **Calculate BMI:** Click on the "Calculate BMI" button to obtain your BMI result.
-3. **Receive Weight Details:** The app will provide personalized weight details based on your BMI category.
-4. **Explore Health Tips:** Read through the health tips and recommendations to support your health and fitness journey.5
-5. **Saved to History:** Go back anytime to see your previous records of BMI.
+```bash
+flutter test integration_test/history_test.dart -d <device-id> --dart-define=USE_TEST_ADS=true
+```
 
-## Installation
+Build a release bundle (requires your own signing configuration):
 
-The BMI Calculator App is available for download on both iOS and Android platforms. Simply visit the App Store or Google Play Store, search for "BMI Calculator," and follow the installation instructions.
-
-## Feedback and Support
-
-We value your feedback! If you have any suggestions, encounter issues, or need assistance, please contact our support team at syfalmjd11@gmail.com.
+```bash
+flutter build appbundle --release
+```
 
 ## Privacy
 
-We prioritize your privacy. The app only collects necessary information for BMI calculation and does not store personal data. For more information, please refer to our privacy policy [here](https://www.freeprivacypolicy.com/live/0b614708-40cf-4cb9-845e-91053a26ec78).
+BMI history stays on the device. See the [privacy policy](https://www.freeprivacypolicy.com/live/0b614708-40cf-4cb9-845e-91053a26ec78). The app displays Google AdMob banner ads.
 
-## Contributors
+## Possible improvements
 
-- SaifAlmajd (Developer)
+- Move the ad, theming and tooling packages from `dev_dependencies` to `dependencies` where they belong.
+- Add unit tests for the BMI calculation and category selection (only the History integration test exists today).
 
+## Author
 
-Thank you for choosing the BMI Calculator App. We wish you a healthy and happy journey towards achieving your fitness goals!
+**Saif Almajd** - full-stack / Flutter engineer. GitHub: [@Syf-Almjd](https://github.com/Syf-Almjd) - questions or feedback: syfalmjd11@gmail.com
+
+Released under the [MIT License](LICENSE).
